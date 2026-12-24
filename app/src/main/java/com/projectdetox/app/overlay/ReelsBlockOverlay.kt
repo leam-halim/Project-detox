@@ -58,7 +58,7 @@ class ReelsBlockOverlay(
         val totalToday: Int,
         val dailyLimit: Int,
         val dismissedDate: LocalDate?,
-        val lastInstagramActivityAt: Long,
+        val lastTargetActivityAt: Long,
     )
 
     private val windowManager =
@@ -95,10 +95,10 @@ class ReelsBlockOverlay(
                             totalToday = total,
                             dailyLimit = limit,
                             dismissedDate = dismissed,
-                            lastInstagramActivityAt = 0L,
+                            lastTargetActivityAt = 0L,
                         )
-                    }.combine(MonitoringStatusHolder.lastInstagramActivityAt) { data, lastIg ->
-                        data.copy(lastInstagramActivityAt = lastIg)
+                    }.combine(MonitoringStatusHolder.lastTargetActivityAt) { data, lastTarget ->
+                        data.copy(lastTargetActivityAt = lastTarget)
                     }
                 }.collect { render(it) }
         }
@@ -119,7 +119,7 @@ class ReelsBlockOverlay(
                 reelsDetected = data.status == MonitoringStatus.REELS_DETECTED,
                 dismissedDate = data.dismissedDate,
                 today = today,
-                lastInstagramActivityAtMs = data.lastInstagramActivityAt,
+                lastTargetActivityAtMs = data.lastTargetActivityAt,
                 nowMs = SystemClock.elapsedRealtime(),
             )
         if (!shouldShow) {

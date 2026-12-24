@@ -4,7 +4,7 @@ Aplikasi Android **digital wellbeing** untuk menghitung dan mengendalikan kebias
 
 ## Tujuan
 
-- Menghitung jumlah video pendek yang dikonsumsi (khususnya Instagram Reels).
+- Menghitung jumlah video pendek yang dikonsumsi (Instagram Reels, YouTube Shorts, Facebook Reels, TikTok).
 - Membantu pengguna mengontrol kebiasaan scrolling.
 - Memberikan statistik penggunaan harian.
 - Membatasi konsumsi video pendek harian (peringatan + pemblokiran).
@@ -13,26 +13,31 @@ Aplikasi Android **digital wellbeing** untuk menghitung dan mengendalikan kebias
 
 | Fitur | Status |
 |-------|--------|
-| Deteksi halaman Instagram Reels (Accessibility Service) | ✅ |
+| Deteksi halaman video pendek multi-app (Accessibility Service) | ✅ |
 | Mesin hitung video (swipe ke video baru, anti double-count) | ✅ |
 | Room Database — riwayat harian per aplikasi | ✅ |
 | Statistik dashboard (hari ini, 7 hari, minggu/bulan) | ✅ |
 | Pause / Resume monitoring (persist) | ✅ |
 | Dynamic Island overlay (counter mengambang) | ✅ |
 | Daily Limit + notifikasi (mendekati 80% / tercapai) | ✅ |
-| Blocking overlay di Reels saat limit tercapai (+ challenge) | ✅ |
+| Blocking overlay saat limit tercapai (+ challenge) | ✅ |
 | Kompatibilitas app perbankan (package filter + exclude list) | ✅ |
 | Gamifikasi (streak, achievement) | ✅ |
-| Multi-app (YouTube Shorts, Facebook Reels, TikTok) | ⏳ ditunda |
+| Multi-app (YouTube Shorts, Facebook Reels, TikTok) | ✅ |
 | Distribusi APK release (signing, ProGuard/R8) | ✅ |
 | Survivability (boot check + notifikasi service mati) | ✅ |
 | Redesign UI (warm graphite + teal) | ✅ |
 
 ## Target Aplikasi
 
-Saat ini **hanya Instagram Reels** yang dipantau. YouTube Shorts, Facebook Reels, dan TikTok direncanakan menyusul (label "segera" di UI).
+Empat aplikasi dipantau dengan detektor terpisah:
 
-Feed biasa tidak dihitung. Hanya perpindahan ke video baru yang menambah count.
+1. Instagram — Reels
+2. YouTube — Shorts
+3. Facebook — Reels
+4. TikTok — For You / video pendek
+
+Feed biasa tidak dihitung. Hanya perpindahan ke video baru yang menambah count. Jika deteksi tidak pasti, hitungan tidak ditambah.
 
 ## Arsitektur
 
@@ -51,8 +56,8 @@ app/src/main/java/com/projectdetox/app/
 
 ```
 Accessibility Event
-    → InstagramReelsDetector (halaman Reels?)
-    → VideoDetectionEngine (video baru? state machine)
+    → MultiAppSurfaceDetector (halaman video pendek per app?)
+    → VideoDetectionEngine (video baru? state machine per package)
     → CounterEngine (gate monitoring + limit + dedupe)
     → Room (daily_usage)
     → UI / Island / LimitNotifier / BlockOverlay (Flow)
@@ -65,14 +70,14 @@ Accessibility Event
 - Room Database
 - DataStore Preferences
 - Kotlin Coroutines + StateFlow
-- Accessibility Service (deteksi UI Instagram)
+- Accessibility Service (deteksi struktur UI aplikasi target)
 
 ## Privasi
 
 - Tidak ada backend, tidak ada jaringan.
 - Tidak menyimpan pesan, komentar, caption, atau data pribadi.
-- Hanya metadata struktur UI (view ID, class name) untuk mendeteksi halaman Reels.
-- Event hanya diproses untuk package Instagram (`packageNames` di accessibility config).
+- Hanya metadata struktur UI (view ID, class name) untuk mendeteksi halaman video pendek.
+- Event hanya diproses untuk package target (`packageNames` di accessibility config): Instagram, YouTube, Facebook, TikTok.
 
 ## Build & Test
 
@@ -81,7 +86,7 @@ Accessibility Event
 ./gradlew :app:assembleDebug
 ```
 
-Unit test: **179 tests, 0 failures** (detector, engine, counter, DB, limit, block, policy, survival).
+Unit test: **213 tests, 0 failures** (detectors, engine, counter, DB, limit, block, policy, survival).
 
 ## Lisensi
 

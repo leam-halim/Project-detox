@@ -7,7 +7,7 @@ import java.time.LocalDate
  */
 object BlockPolicy {
 
-    /** Hide block overlay if Instagram produced no activity for this long (elapsedRealtime). */
+    /** Hide block overlay if a monitored target produced no activity for this long. */
     const val DEFAULT_MAX_STALENESS_MS = 3_000L
 
     /** True when new video counts must be rejected (limit reached, any dismiss state). */
@@ -15,8 +15,8 @@ object BlockPolicy {
         limitStatus == LimitStatus.LIMIT_REACHED
 
     /**
-     * Full-screen block overlay shows only on Instagram Reels while ACTIVE,
-     * limit reached, not already dismissed for [today], and IG activity is fresh.
+     * Full-screen block overlay shows only on a short-video surface while ACTIVE,
+     * limit reached, not already dismissed for [today], and target activity is fresh.
      */
     fun shouldShowOverlay(
         limitStatus: LimitStatus,
@@ -24,7 +24,7 @@ object BlockPolicy {
         reelsDetected: Boolean,
         dismissedDate: LocalDate?,
         today: LocalDate,
-        lastInstagramActivityAtMs: Long,
+        lastTargetActivityAtMs: Long,
         nowMs: Long,
         maxStalenessMs: Long = DEFAULT_MAX_STALENESS_MS,
     ): Boolean {
@@ -32,8 +32,8 @@ object BlockPolicy {
         if (!monitoringActive) return false
         if (!reelsDetected) return false
         if (dismissedDate == today) return false
-        if (lastInstagramActivityAtMs <= 0L) return false
-        val age = nowMs - lastInstagramActivityAtMs
+        if (lastTargetActivityAtMs <= 0L) return false
+        val age = nowMs - lastTargetActivityAtMs
         return age in 0..maxStalenessMs
     }
 

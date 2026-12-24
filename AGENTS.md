@@ -128,7 +128,7 @@ Catatan:
 - Release signing + R8 sudah diimplementasikan.
 - UI redesign (warm graphite + teal) sudah diimplementasikan.
 - Survivability (boot receiver + notifikasi) sudah diimplementasikan.
-- Multi-app support (YT Shorts, FB Reels, TikTok) masih ditunda sesuai instruksi.
+- Multi-app support (YT Shorts, FB Reels, TikTok) sudah diimplementasikan (detektor terpisah per app).
 
 ## 10. Prinsip Utama
 

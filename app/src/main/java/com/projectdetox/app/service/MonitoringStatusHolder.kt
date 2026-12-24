@@ -11,21 +11,21 @@ object MonitoringStatusHolder {
 
     val status: StateFlow<MonitoringStatus> = _status.asStateFlow()
 
-    private val _lastInstagramActivityAt = MutableStateFlow(0L)
+    private val _lastTargetActivityAt = MutableStateFlow(0L)
 
-    val lastInstagramActivityAt: StateFlow<Long> = _lastInstagramActivityAt.asStateFlow()
+    val lastTargetActivityAt: StateFlow<Long> = _lastTargetActivityAt.asStateFlow()
 
     fun update(status: MonitoringStatus) {
         _status.value = status
     }
 
-    /** Record that an Instagram accessibility event was just observed (elapsedRealtime). */
-    fun markInstagramActivity(elapsedRealtimeMs: Long) {
-        _lastInstagramActivityAt.value = elapsedRealtimeMs
+    /** Record that a monitored target app accessibility event was just observed. */
+    fun markTargetActivity(elapsedRealtimeMs: Long) {
+        _lastTargetActivityAt.value = elapsedRealtimeMs
     }
 
     internal fun resetForTests() {
         _status.value = MonitoringStatus.APP_NOT_ACTIVE
-        _lastInstagramActivityAt.value = 0L
+        _lastTargetActivityAt.value = 0L
     }
 }

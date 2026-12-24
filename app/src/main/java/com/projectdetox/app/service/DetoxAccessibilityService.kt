@@ -32,9 +32,10 @@ class DetoxAccessibilityService : AccessibilityService() {
         val truncated: Boolean,
     )
 
-    private val detector = InstagramReelsDetector()
+    private val detector = MultiAppSurfaceDetector()
     private val videoEngine = VideoDetectionEngine(
         isLimitBlocked = LimitBlockHolder::shouldBlockCount,
+        supportedPackages = detector.targetPackages,
     )
     private val counterScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val counterEngine: CounterEngine by lazy {
@@ -66,6 +67,7 @@ class DetoxAccessibilityService : AccessibilityService() {
     }
     private var lastContentEvaluationAt = 0L
     private var lastLoggedStructure: WindowStructure? = null
+    private var lastPublishedPackage: String? = null
 
     init {
         videoEngine.onVideoCounted = { event ->
@@ -122,7 +124,7 @@ class DetoxAccessibilityService : AccessibilityService() {
                 evaluateCurrentWindow(foregroundPackage = eventPackage, source = "windows_changed")
 
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ->
-                if (eventPackage == InstagramReelsDetector.INSTAGRAM_PACKAGE) {
+                if (detector.isTargetPackage(eventPackage)) {
                     evaluateCurrentWindow(
                         foregroundPackage = eventPackage,
                         source = "window_content_changed",
@@ -131,8 +133,8 @@ class DetoxAccessibilityService : AccessibilityService() {
                 }
 
             AccessibilityEvent.TYPE_VIEW_SCROLLED ->
-                if (eventPackage == InstagramReelsDetector.INSTAGRAM_PACKAGE) {
-                    MonitoringStatusHolder.markInstagramActivity(now)
+                if (detector.isTargetPackage(eventPackage)) {
+                    MonitoringStatusHolder.markTargetActivity(now)
                     val signal = VideoDetectionEngine.ScrollSignal(
                         fromIndex = event.fromIndex,
                         toIndex = event.toIndex,
@@ -143,9 +145,9 @@ class DetoxAccessibilityService : AccessibilityService() {
                         TAG,
                         "scroll from=${signal.fromIndex} to=${signal.toIndex} " +
                             "scrollY=${event.scrollY} itemCount=${signal.itemCount} " +
-                            "sourceClass=${signal.sourceClass}",
+                            "sourceClass=${signal.sourceClass} package=$eventPackage",
                     )
-                    syncEngine(videoEngine.onScrollEvent(signal))
+                    syncEngine(videoEngine.onScrollEvent(signal, eventPackage))
                     if (LimitBlockHolder.shouldBlockCount()) {
                         AppLog.i(TAG, "count gate active limitStatus=${LimitBlockHolder.limitStatus.value}")
                     }
@@ -199,6 +201,7 @@ class DetoxAccessibilityService : AccessibilityService() {
         blockOverlay.stop()
         limitNotifier.stop()
         lastLoggedStructure = null
+        lastPublishedPackage = null
         AppLog.i(TAG, "service unbound state=${MonitoringStateHolder.state.value}")
         syncEngine(
             videoEngine.onMonitoringStateChanged(
@@ -228,19 +231,19 @@ class DetoxAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (resolvedPackage != InstagramReelsDetector.INSTAGRAM_PACKAGE) {
+        if (!detector.isTargetPackage(resolvedPackage)) {
             publish(detector.detect(resolvedPackage, false, emptySet()), source = source, foregroundPackage = resolvedPackage)
             return
         }
 
-        MonitoringStatusHolder.markInstagramActivity(now)
+        MonitoringStatusHolder.markTargetActivity(now)
 
         if (root == null) {
             publish(MonitoringStatus.PAGE_UNKNOWN, source = source, foregroundPackage = resolvedPackage)
             return
         }
 
-        if (root.packageName?.toString() != InstagramReelsDetector.INSTAGRAM_PACKAGE) {
+        if (root.packageName?.toString() != resolvedPackage) {
             AppLog.i(TAG, "root window is not the target package, keep last status source=$source")
             return
         }
@@ -252,11 +255,11 @@ class DetoxAccessibilityService : AccessibilityService() {
 
         val structure = collectStructure(root)
         logStructureIfChanged(structure)
-        val matches = detector.matchReelsIndicators(structure.viewIds)
+        val matches = detector.matchSurfaceIndicators(resolvedPackage, structure.viewIds)
         AppLog.i(
             TAG,
-            "instagram window source=$source viewIds=${structure.viewIds.size} " +
-                "selectedTabs=${structure.selectedTabIds} reelsMatches=$matches",
+            "target window source=$source package=$resolvedPackage viewIds=${structure.viewIds.size} " +
+                "selectedTabs=${structure.selectedTabIds} surfaceMatches=$matches",
         )
 
         val status = detector.detect(
@@ -291,17 +294,25 @@ class DetoxAccessibilityService : AccessibilityService() {
     }
 
     private fun publish(status: MonitoringStatus, source: String, foregroundPackage: String? = null) {
-        val packageLabel = if (foregroundPackage == InstagramReelsDetector.INSTAGRAM_PACKAGE) {
+        val packageLabel = if (detector.isTargetPackage(foregroundPackage)) {
             foregroundPackage
         } else {
             "non_target"
         }
+        val packageChanged = foregroundPackage != lastPublishedPackage
         // Compare against the shared holder (not a private cache) so external updates
         // (e.g. MainActivity.onResume clearing status) do not get stuck.
-        if (status != MonitoringStatusHolder.status.value) {
+        if (status != MonitoringStatusHolder.status.value || packageChanged) {
             MonitoringStatusHolder.update(status)
-            syncEngine(videoEngine.onPageStatusChanged(status, SystemClock.elapsedRealtime()))
-            AppLog.i(TAG, "status=$status source=$source foreground=$packageLabel")
+            syncEngine(
+                videoEngine.onPageStatusChanged(
+                    status = status,
+                    now = SystemClock.elapsedRealtime(),
+                    packageName = foregroundPackage,
+                ),
+            )
+            lastPublishedPackage = foregroundPackage
+            AppLog.i(TAG, "status=$status source=$source foreground=$packageLabel packageChanged=$packageChanged")
         } else {
             AppLog.i(TAG, "status=$status unchanged source=$source")
         }

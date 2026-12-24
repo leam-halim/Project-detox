@@ -51,7 +51,7 @@ class DynamicIslandOverlay(
         val status: MonitoringStatus,
         val monitoring: MonitoringState,
         val totalToday: Int,
-        val lastInstagramActivityAt: Long,
+        val lastTargetActivityAt: Long,
         val dailyLimit: Int,
     )
 
@@ -90,14 +90,14 @@ class DynamicIslandOverlay(
                         MonitoringStatusHolder.status,
                         MonitoringStateHolder.state,
                         repository.observeTotalForDate(today),
-                        MonitoringStatusHolder.lastInstagramActivityAt,
+                        MonitoringStatusHolder.lastTargetActivityAt,
                         dailyLimitFlow,
-                    ) { status, monitoring, total, lastIg, limit ->
+                    ) { status, monitoring, total, lastTarget, limit ->
                         IslandData(
                             status = status,
                             monitoring = monitoring,
                             totalToday = total,
-                            lastInstagramActivityAt = lastIg,
+                            lastTargetActivityAt = lastTarget,
                             dailyLimit = limit,
                         )
                     }
@@ -117,7 +117,7 @@ class DynamicIslandOverlay(
         val shouldShow = IslandPolicy.shouldShow(
             monitoringState = data.monitoring,
             status = data.status,
-            lastInstagramActivityAtMs = data.lastInstagramActivityAt,
+            lastTargetActivityAtMs = data.lastTargetActivityAt,
             nowMs = SystemClock.elapsedRealtime(),
         ) && Settings.canDrawOverlays(context)
         if (!shouldShow) {

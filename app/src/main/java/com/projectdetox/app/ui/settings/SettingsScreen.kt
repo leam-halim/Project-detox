@@ -350,9 +350,9 @@ private fun SettingsScreenPreview() {
             monitoringStatus = MonitoringStatus.APP_NOT_ACTIVE,
             monitoredApps = listOf(
                 MonitoredApp("Instagram (Reels)", isActive = true),
-                MonitoredApp("YouTube (Shorts)", isActive = false),
-                MonitoredApp("Facebook (Reels)", isActive = false),
-                MonitoredApp("TikTok (video pendek)", isActive = false),
+                MonitoredApp("YouTube (Shorts)", isActive = true),
+                MonitoredApp("Facebook (Reels)", isActive = true),
+                MonitoredApp("TikTok (video pendek)", isActive = true),
             ),
             dailyLimit = DailyLimitPolicy.DEFAULT_DAILY_LIMIT,
             onSaveDailyLimit = {},

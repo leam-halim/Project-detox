@@ -1,12 +1,12 @@
 # AUDIT.md — Project Detox
 
 **Tanggal audit:** 2026-12-01  
-**Terakhir diperbarui:** 2026-12-24 (setelah Batch 0–5 + gamifikasi + UI redesign + survivability)  
+**Terakhir diperbarui:** 2026-12-25 (setelah Batch 0–5 + gamifikasi + UI redesign + survivability + multi-app)  
 **Cakupan:** seluruh source `app/src` (main + test), Manifest, accessibility config, Gradle  
 **Fokus:** fungsi & fitur (bukan UI/UX)  
-**Target app saat ini:** Instagram Reels saja  
-**Unit test terakhir:** 179 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
-**Status:** sebagian besar rekomendasi Batch 0–5 sudah diimplementasikan — lihat §9.
+**Target app saat ini:** Instagram Reels, YouTube Shorts, Facebook Reels, TikTok  
+**Unit test terakhir:** 213 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
+**Status:** Batch 0–5 + multi-app sudah diimplementasikan — lihat §9.
 
 > **Catatan:** sebagian besar isi §3 dan §4 di bawah sudah diperbaiki setelah laporan awal.  
 > §9 berisi status terkini per item.
@@ -22,7 +22,7 @@
 | 3 | Statistik & gamifikasi | Statistik selesai; **gamifikasi belum ada** |
 | 4 | Stabilitas & keamanan | **Banyak gap** (crash path, bank, log, signing) |
 | 5 | Penyempurnaan UI/UX | Di luar scope audit ini |
-| 6 | Multi-App Support | **Ditunda** (sesuai instruksi) |
+| 6 | Multi-App Support | **Selesai** (detektor per app + packageNames) |
 | 7 | Distribusi APK Release | **Belum ada** signing/ProGuard |
 
 ---
@@ -377,7 +377,7 @@ Batch 0 (data jujur: date, pause, crash)
 
 **Domain:** `CounterEngine`, `DashboardSummary`, `AppDisplayNames`, `model/*`  
 **Data:** `DailyUsageEntity/Dao/DetoxDatabase`, `DailyUsageRepository(Impl)`, `DataContainer`  
-**Service:** `DetoxAccessibilityService`, `VideoDetectionEngine`, `InstagramReelsDetector`, holders  
+**Service:** `DetoxAccessibilityService`, `VideoDetectionEngine`, `MultiAppSurfaceDetector` + per-app detectors, holders  
 **Overlay:** `DynamicIslandOverlay`, `IslandPolicy`, `IslandPosition`  
 **UI:** `AppRoot`, `HomeViewModel/UiState`, sections, `SettingsScreen`, `StatisticsScreen`  
 **Config:** `AndroidManifest.xml`, `accessibility_service_config.xml`, `app/build.gradle.kts`  
@@ -398,11 +398,11 @@ Batch 0 (data jujur: date, pause, crash)
 | §4.10 Survivability boot | ✅ | `BootReceiver` + notifikasi saat service mati pasca-boot/update |
 | Overlay permission request | ✅ | Settings card + Home `OverlayOffCard` |
 | UI redesign | ✅ | warm graphite + teal (`ded2ca1`) |
-| Multi-app (YT/FB/TikTok) | ⏳ ditunda | sesuai instruksi |
+| Multi-app (YT/FB/TikTok) | ✅ | `MultiAppSurfaceDetector`, per-app detectors, `packageNames` 4 app, engine per-package state |
 | Uji fisik app bank | ⚠️ belum | exclude list sudah ada |
 | Room migration / exportSchema | ⚠️ v1 saja | wajar |
 
-**Unit test:** 179 tests, 0 failures.
+**Unit test:** 213 tests, 0 failures.
 
 ---
 

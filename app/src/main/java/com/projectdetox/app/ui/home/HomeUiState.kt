@@ -16,9 +16,9 @@ data class MonitoredApp(
 data class HomeUiState(
     val monitoredApps: List<MonitoredApp> = listOf(
         MonitoredApp("Instagram (Reels)", isActive = true),
-        MonitoredApp("YouTube (Shorts)", isActive = false),
-        MonitoredApp("Facebook (Reels)", isActive = false),
-        MonitoredApp("TikTok (video pendek)", isActive = false),
+        MonitoredApp("YouTube (Shorts)", isActive = true),
+        MonitoredApp("Facebook (Reels)", isActive = true),
+        MonitoredApp("TikTok (video pendek)", isActive = true),
     ),
     val totalVideosToday: Int = 0,
     val instagramVideosToday: Int = 0,

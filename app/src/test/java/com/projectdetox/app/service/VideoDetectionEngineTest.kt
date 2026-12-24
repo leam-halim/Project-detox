@@ -369,4 +369,95 @@ class VideoDetectionEngineTest {
         assertEquals(1, countedEvents.size)
         assertEquals(VideoDetectionStatus.VIDEO_CHANGED, engine.status)
     }
+
+    @Test
+    fun scrollFromOtherPackageIsIgnored() {
+        engine = VideoDetectionEngine(
+            supportedPackages = setOf(
+                InstagramReelsDetector.INSTAGRAM_PACKAGE,
+                "com.google.android.youtube",
+            ),
+        )
+        engine.onVideoCounted = { event -> countedEvents.add(event) }
+        engine.onMonitoringStateChanged(MonitoringState.ACTIVE, now)
+        engine.onPageStatusChanged(
+            MonitoringStatus.REELS_DETECTED,
+            now,
+            InstagramReelsDetector.INSTAGRAM_PACKAGE,
+        )
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(18, 18, 34, "androidx.viewpager.widget.ViewPager"),
+            InstagramReelsDetector.INSTAGRAM_PACKAGE,
+        )
+        val before = engine.sessionCount
+        countedEvents.clear()
+
+        val state = engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(19, 19, 34, "androidx.recyclerview.widget.RecyclerView"),
+            "com.google.android.youtube",
+        )
+
+        assertEquals(before, state.sessionCount)
+        assertTrue(countedEvents.isEmpty())
+    }
+
+    @Test
+    fun switchingTargetPackageResetsRewindStateAndCountsFirstVideo() {
+        engine = VideoDetectionEngine(
+            supportedPackages = setOf(
+                InstagramReelsDetector.INSTAGRAM_PACKAGE,
+                "com.google.android.youtube",
+            ),
+        )
+        engine.onVideoCounted = { event -> countedEvents.add(event) }
+        engine.onMonitoringStateChanged(MonitoringState.ACTIVE, now)
+
+        engine.onPageStatusChanged(
+            MonitoringStatus.REELS_DETECTED,
+            now,
+            InstagramReelsDetector.INSTAGRAM_PACKAGE,
+        )
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(18, 18, 34, "androidx.viewpager.widget.ViewPager"),
+            InstagramReelsDetector.INSTAGRAM_PACKAGE,
+        )
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(19, 19, 34, "androidx.viewpager.widget.ViewPager"),
+            InstagramReelsDetector.INSTAGRAM_PACKAGE,
+        )
+        val afterIg = engine.sessionCount
+        countedEvents.clear()
+
+        now += 10_000
+        engine.onPageStatusChanged(
+            MonitoringStatus.REELS_DETECTED,
+            now,
+            "com.google.android.youtube",
+        )
+
+        assertEquals(afterIg + 1, engine.sessionCount)
+        assertEquals(1, countedEvents.size)
+        assertEquals("com.google.android.youtube", countedEvents.first().packageName)
+        assertEquals(VideoDetectionStatus.WATCHING, engine.status)
+    }
+
+    @Test
+    fun recyclerScrollCountsOnShortVideoSurface() {
+        enterReels()
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(10, 10, 50, "androidx.recyclerview.widget.RecyclerView"),
+            InstagramReelsDetector.INSTAGRAM_PACKAGE,
+        )
+        val before = engine.sessionCount
+        countedEvents.clear()
+
+        val state = engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(11, 11, 50, "androidx.recyclerview.widget.RecyclerView"),
+            InstagramReelsDetector.INSTAGRAM_PACKAGE,
+        )
+
+        assertEquals(before + 1, state.sessionCount)
+        assertEquals(VideoDetectionStatus.VIDEO_CHANGED, state.status)
+        assertEquals(1, countedEvents.size)
+    }
 }

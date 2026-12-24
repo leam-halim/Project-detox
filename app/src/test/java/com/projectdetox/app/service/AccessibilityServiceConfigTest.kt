@@ -62,10 +62,13 @@ class AccessibilityServiceConfigTest {
     }
 
     @Test
-    fun packageNamesIsRestrictedToInstagram() {
+    fun packageNamesRestrictedToTargetAppsOnly() {
         val config = readConfig()
 
-        assertEquals("com.instagram.android", config.packageNames)
+        assertEquals(
+            "com.instagram.android,com.google.android.youtube,com.facebook.katana,com.zhiliaoapp.musically",
+            config.packageNames,
+        )
         assertEquals("true", config.canRetrieve)
     }
 
@@ -99,7 +102,15 @@ class AccessibilityServiceConfigTest {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
 
-        assertEquals(listOf("com.instagram.android"), packages)
+        assertEquals(
+            listOf(
+                "com.instagram.android",
+                "com.google.android.youtube",
+                "com.facebook.katana",
+                "com.zhiliaoapp.musically",
+            ),
+            packages,
+        )
         assertFalse(packages.any { it.contains("bank") || it.contains("launcher") })
     }
 }

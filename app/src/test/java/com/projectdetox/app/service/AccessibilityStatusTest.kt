@@ -97,12 +97,12 @@ class AccessibilityStatusTest {
     }
 
     @Test
-    fun markInstagramActivityUpdatesTimestamp() {
-        assertEquals(0L, MonitoringStatusHolder.lastInstagramActivityAt.value)
+    fun markTargetActivityUpdatesTimestamp() {
+        assertEquals(0L, MonitoringStatusHolder.lastTargetActivityAt.value)
 
-        MonitoringStatusHolder.markInstagramActivity(12_345L)
+        MonitoringStatusHolder.markTargetActivity(12_345L)
 
-        assertEquals(12_345L, MonitoringStatusHolder.lastInstagramActivityAt.value)
+        assertEquals(12_345L, MonitoringStatusHolder.lastTargetActivityAt.value)
     }
 
     @Test

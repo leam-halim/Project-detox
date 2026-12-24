@@ -5,7 +5,7 @@ import com.projectdetox.app.domain.model.MonitoringStatus
 
 object IslandPolicy {
 
-    /** Hide island if Instagram produced no activity for this long (elapsedRealtime). */
+    /** Hide island if a monitored target produced no activity for this long. */
     const val DEFAULT_MAX_STALENESS_MS = 3_000L
 
     fun shouldShow(monitoringState: MonitoringState, status: MonitoringStatus): Boolean =
@@ -14,13 +14,13 @@ object IslandPolicy {
     fun shouldShow(
         monitoringState: MonitoringState,
         status: MonitoringStatus,
-        lastInstagramActivityAtMs: Long,
+        lastTargetActivityAtMs: Long,
         nowMs: Long,
         maxStalenessMs: Long = DEFAULT_MAX_STALENESS_MS,
     ): Boolean {
         if (!shouldShow(monitoringState, status)) return false
-        if (lastInstagramActivityAtMs <= 0L) return false
-        val age = nowMs - lastInstagramActivityAtMs
+        if (lastTargetActivityAtMs <= 0L) return false
+        val age = nowMs - lastTargetActivityAtMs
         return age in 0..maxStalenessMs
     }
 }

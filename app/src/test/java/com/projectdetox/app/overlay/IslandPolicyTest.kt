@@ -44,7 +44,7 @@ class IslandPolicyTest {
             IslandPolicy.shouldShow(
                 monitoringState = MonitoringState.ACTIVE,
                 status = MonitoringStatus.REELS_DETECTED,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
             ),
         )
@@ -56,7 +56,7 @@ class IslandPolicyTest {
             IslandPolicy.shouldShow(
                 monitoringState = MonitoringState.ACTIVE,
                 status = MonitoringStatus.REELS_DETECTED,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_000L + IslandPolicy.DEFAULT_MAX_STALENESS_MS + 1L,
             ),
         )
@@ -68,7 +68,7 @@ class IslandPolicyTest {
             IslandPolicy.shouldShow(
                 monitoringState = MonitoringState.ACTIVE,
                 status = MonitoringStatus.REELS_DETECTED,
-                lastInstagramActivityAtMs = 0L,
+                lastTargetActivityAtMs = 0L,
                 nowMs = 10_000L,
             ),
         )
@@ -80,7 +80,7 @@ class IslandPolicyTest {
             IslandPolicy.shouldShow(
                 monitoringState = MonitoringState.ACTIVE,
                 status = MonitoringStatus.REELS_DETECTED,
-                lastInstagramActivityAtMs = 5_000L,
+                lastTargetActivityAtMs = 5_000L,
                 nowMs = 1_000L,
             ),
         )
@@ -93,7 +93,7 @@ class IslandPolicyTest {
             IslandPolicy.shouldShow(
                 monitoringState = MonitoringState.ACTIVE,
                 status = MonitoringStatus.REELS_DETECTED,
-                lastInstagramActivityAtMs = last,
+                lastTargetActivityAtMs = last,
                 nowMs = last + IslandPolicy.DEFAULT_MAX_STALENESS_MS,
             ),
         )

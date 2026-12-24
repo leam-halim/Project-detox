@@ -25,7 +25,7 @@ class BlockPolicyTest {
             reelsDetected = true,
             dismissedDate = null,
             today = day,
-            lastInstagramActivityAtMs = 1_000L,
+            lastTargetActivityAtMs = 1_000L,
             nowMs = 1_500L,
         )
         assertTrue(show)
@@ -40,7 +40,7 @@ class BlockPolicyTest {
                 reelsDetected = true,
                 dismissedDate = null,
                 today = day,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
             ),
         )
@@ -55,7 +55,7 @@ class BlockPolicyTest {
                 reelsDetected = false,
                 dismissedDate = null,
                 today = day,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
             ),
         )
@@ -70,7 +70,7 @@ class BlockPolicyTest {
                 reelsDetected = true,
                 dismissedDate = null,
                 today = day,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
             ),
         )
@@ -85,7 +85,7 @@ class BlockPolicyTest {
                 reelsDetected = true,
                 dismissedDate = day,
                 today = day,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
             ),
         )
@@ -100,7 +100,7 @@ class BlockPolicyTest {
                 reelsDetected = true,
                 dismissedDate = day.minusDays(1),
                 today = day,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
             ),
         )
@@ -115,7 +115,7 @@ class BlockPolicyTest {
                 reelsDetected = true,
                 dismissedDate = null,
                 today = day,
-                lastInstagramActivityAtMs = 1_000L,
+                lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_000L + BlockPolicy.DEFAULT_MAX_STALENESS_MS + 1,
             ),
         )
@@ -130,7 +130,7 @@ class BlockPolicyTest {
                 reelsDetected = true,
                 dismissedDate = null,
                 today = day,
-                lastInstagramActivityAtMs = 0L,
+                lastTargetActivityAtMs = 0L,
                 nowMs = 5_000L,
             ),
         )

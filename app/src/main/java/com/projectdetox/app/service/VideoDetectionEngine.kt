@@ -11,6 +11,7 @@ class VideoDetectionEngine(
     private val reentryDebounceMs: Long = DEFAULT_REENTRY_DEBOUNCE_MS,
     private val maxRewindSteps: Int = DEFAULT_MAX_REWIND_STEPS,
     private val targetPackage: String = InstagramReelsDetector.INSTAGRAM_PACKAGE,
+    private val supportedPackages: Set<String> = setOf(targetPackage),
     private val clock: () -> Long = System::currentTimeMillis,
     private val isLimitBlocked: () -> Boolean = { false },
 ) {
@@ -40,6 +41,7 @@ class VideoDetectionEngine(
     private var watching = false
     private var lastIndex: Int? = null
     private var lastPageExitAt: Long? = null
+    private var activePackage: String = targetPackage
 
     fun onMonitoringStateChanged(state: MonitoringState, now: Long): VideoDetectionState {
         if (state == monitoringState) return currentState()
@@ -48,18 +50,37 @@ class VideoDetectionEngine(
         return currentState()
     }
 
-    fun onPageStatusChanged(status: MonitoringStatus, now: Long): VideoDetectionState {
-        if (status == pageStatus) return currentState()
+    fun onPageStatusChanged(
+        status: MonitoringStatus,
+        now: Long,
+        packageName: String? = null,
+    ): VideoDetectionState {
+        val resolvedPackage = packageName?.takeIf { it in supportedPackages } ?: activePackage
+        val packageChanged = resolvedPackage != activePackage
+        if (status == pageStatus && !packageChanged) return currentState()
+        if (packageChanged) {
+            // Switching target apps is not a re-entry debounce case.
+            watching = false
+            lastIndex = null
+            lastPageExitAt = null
+        }
+        activePackage = resolvedPackage
         pageStatus = status
         recompute(now, ChangeCause.PAGE)
         return currentState()
     }
 
-    fun onScrollEvent(signal: ScrollSignal): VideoDetectionState {
+    fun onScrollEvent(signal: ScrollSignal, packageName: String? = null): VideoDetectionState {
+        val resolvedPackage = packageName?.takeIf { it in supportedPackages }
+        if (resolvedPackage != null && resolvedPackage != activePackage) {
+            return currentState()
+        }
         if (!watching) return currentState()
 
         val sourceClass = signal.sourceClass
-        if (sourceClass != null && !sourceClass.contains(PAGER_CLASS_MARKER)) {
+        if (sourceClass != null && !sourceClass.contains(PAGER_CLASS_MARKER) &&
+            !sourceClass.contains(RECYCLER_CLASS_MARKER)
+        ) {
             return currentState()
         }
 
@@ -156,7 +177,7 @@ class VideoDetectionEngine(
         onVideoCounted?.invoke(
             VideoCountEvent(
                 id = UUID.randomUUID().toString(),
-                packageName = targetPackage,
+                packageName = activePackage,
                 timestampMs = clock(),
             ),
         )
@@ -170,6 +191,7 @@ class VideoDetectionEngine(
 
     companion object {
         const val PAGER_CLASS_MARKER = "ViewPager"
+        const val RECYCLER_CLASS_MARKER = "RecyclerView"
         const val DEFAULT_REENTRY_DEBOUNCE_MS = 3_000L
         const val DEFAULT_MAX_REWIND_STEPS = 3
     }
