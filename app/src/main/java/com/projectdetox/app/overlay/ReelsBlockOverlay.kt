@@ -5,6 +5,7 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -111,15 +112,16 @@ class ReelsBlockOverlay(
 
     private fun render(data: BlockData) {
         val today = nowDate()
-        val shouldShow = BlockPolicy.shouldShowOverlay(
-            limitStatus = data.limitStatus,
-            monitoringActive = data.monitoring == MonitoringState.ACTIVE,
-            reelsDetected = data.status == MonitoringStatus.REELS_DETECTED,
-            dismissedDate = data.dismissedDate,
-            today = today,
-            lastInstagramActivityAtMs = data.lastInstagramActivityAt,
-            nowMs = SystemClock.elapsedRealtime(),
-        )
+        val shouldShow = Settings.canDrawOverlays(context) &&
+            BlockPolicy.shouldShowOverlay(
+                limitStatus = data.limitStatus,
+                monitoringActive = data.monitoring == MonitoringState.ACTIVE,
+                reelsDetected = data.status == MonitoringStatus.REELS_DETECTED,
+                dismissedDate = data.dismissedDate,
+                today = today,
+                lastInstagramActivityAtMs = data.lastInstagramActivityAt,
+                nowMs = SystemClock.elapsedRealtime(),
+            )
         if (!shouldShow) {
             if (rootView != null) {
                 AppLog.i(

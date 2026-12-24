@@ -7,12 +7,17 @@ import com.projectdetox.app.domain.model.DailyTotal
 import com.projectdetox.app.domain.model.DailyUsage
 import com.projectdetox.app.domain.model.PeriodSummary
 
+data class MonitoredApp(
+    val name: String,
+    val isActive: Boolean,
+)
+
 data class HomeUiState(
-    val monitoredApps: List<String> = listOf(
-        "Instagram (Reels)",
-        "YouTube (Shorts)",
-        "Facebook (Reels)",
-        "TikTok (video pendek)",
+    val monitoredApps: List<MonitoredApp> = listOf(
+        MonitoredApp("Instagram (Reels)", isActive = true),
+        MonitoredApp("YouTube (Shorts)", isActive = false),
+        MonitoredApp("Facebook (Reels)", isActive = false),
+        MonitoredApp("TikTok (video pendek)", isActive = false),
     ),
     val totalVideosToday: Int = 0,
     val instagramVideosToday: Int = 0,

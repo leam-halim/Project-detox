@@ -2,6 +2,8 @@
     <string name="app_name">Project Detox</string>
     <string name="home_tagline">Hitung video pendek yang kamu konsumsi dan kendalikan kebiasaan scrolling.</string>
     <string name="home_monitored_apps_title">Aplikasi yang dipantau</string>
+    <string name="monitored_app_active">Aktif</string>
+    <string name="monitored_app_coming_soon">Segera</string>
     <string name="accessibility_service_description">Project Detox menggunakan Accessibility Service untuk mendeteksi ketika Instagram berada di latar depan dan mengidentifikasi halaman Reels berdasarkan struktur UI. Hanya nama aplikasi dan ID struktur view yang diproses; tidak ada pesan, komentar, caption, atau data pribadi yang dibaca maupun disimpan.</string>
     <string name="accessibility_section_title">Monitoring Accessibility</string>
     <string name="accessibility_description">Monitoring saat ini dibatasi hanya untuk Instagram. Yang dibaca adalah metadata struktur UI seperti ID view untuk membedakan halaman Reels dari halaman Instagram lainnya. Konten pribadi tidak dibaca, dicatat, atau disimpan.</string>
@@ -59,6 +61,10 @@
     <string name="battery_optimization_message">Agar monitoring tetap berjalan di latar belakang, nonaktifkan pengoptimalan baterai untuk Project Detox.</string>
     <string name="battery_optimization_action">Atur pengoptimalan baterai</string>
     <string name="battery_optimization_ok">Sudah dikecualikan</string>
+    <string name="overlay_permission_title">Izin overlay</string>
+    <string name="overlay_permission_message">Izin "Tampilkan di atas aplikasi lain" diperlukan agar Dynamic Island dan pemblokiran Reels dapat muncul di layar. Tanpa izin ini, monitoring tetap berjalan tetapi overlay tidak tampil.</string>
+    <string name="overlay_permission_action">Berikan izin overlay</string>
+    <string name="overlay_permission_ok">Izin overlay sudah diberikan</string>
     <string name="daily_limit_title">Batas video harian</string>
     <string name="daily_limit_description">Dapatkan peringatan saat mendekati atau mencapai batas video per hari. Default 100 video.</string>
     <string name="daily_limit_label">Batas per hari</string>

@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.projectdetox.app.R
+import com.projectdetox.app.domain.LimitStatus
 import com.projectdetox.app.domain.model.MonitoringState
 import com.projectdetox.app.ui.animation.AnimatedCountText
 import com.projectdetox.app.ui.animation.staggeredFadeIn
@@ -59,6 +60,8 @@ fun HomeScreen(
         item {
             TodaySummaryCard(
                 totalVideosToday = uiState.totalVideosToday,
+                dailyLimit = uiState.dailyLimit,
+                limitStatus = uiState.limitStatus,
                 modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 1 else 2),
             )
         }
@@ -77,9 +80,9 @@ fun HomeScreen(
                 modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 3 else 4),
             )
         }
-        itemsIndexed(uiState.monitoredApps) { index, appName ->
+        itemsIndexed(uiState.monitoredApps) { index, app ->
             MonitoredAppCard(
-                appName = appName,
+                app = app,
                 modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 4 + index else 5 + index),
             )
         }
@@ -89,6 +92,8 @@ fun HomeScreen(
 @Composable
 private fun TodaySummaryCard(
     totalVideosToday: Int,
+    dailyLimit: Int,
+    limitStatus: LimitStatus,
     modifier: Modifier = Modifier,
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -108,6 +113,41 @@ private fun TodaySummaryCard(
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
+            when (limitStatus) {
+                LimitStatus.NEAR_LIMIT -> {
+                    Text(
+                        text = stringResource(R.string.limit_status_near),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.block_count_format,
+                            totalVideosToday,
+                            dailyLimit,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+                LimitStatus.LIMIT_REACHED -> {
+                    Text(
+                        text = stringResource(R.string.limit_status_reached),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.block_count_format,
+                            totalVideosToday,
+                            dailyLimit,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+                LimitStatus.OK -> Unit
+            }
         }
     }
 }
@@ -209,7 +249,7 @@ private fun monitoringStateLabel(state: MonitoringState): String = stringResourc
 )
 
 @Composable
-private fun MonitoredAppCard(appName: String, modifier: Modifier = Modifier) {
+private fun MonitoredAppCard(app: MonitoredApp, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -220,11 +260,24 @@ private fun MonitoredAppCard(appName: String, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = appName,
+                text = app.name,
                 style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(
+                    if (app.isActive) R.string.monitored_app_active
+                    else R.string.monitored_app_coming_soon,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (app.isActive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
             )
         }
     }
@@ -235,7 +288,10 @@ private fun MonitoredAppCard(appName: String, modifier: Modifier = Modifier) {
 private fun HomeScreenPreview() {
     ProjectDetoxTheme {
         HomeScreen(
-            uiState = HomeUiState(totalVideosToday = 12),
+            uiState = HomeUiState(
+                totalVideosToday = 12,
+                limitStatus = LimitStatus.NEAR_LIMIT,
+            ),
             monitoringState = MonitoringState.ACTIVE,
             serviceEnabled = true,
             onPause = {},

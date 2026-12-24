@@ -42,13 +42,14 @@ import com.projectdetox.app.domain.model.MonitoringStatus
 import com.projectdetox.app.service.AccessibilityStatus
 import com.projectdetox.app.ui.animation.staggeredFadeIn
 import com.projectdetox.app.ui.home.AccessibilitySection
+import com.projectdetox.app.ui.home.MonitoredApp
 import com.projectdetox.app.ui.theme.ProjectDetoxTheme
 
 @Composable
 fun SettingsScreen(
     monitoringState: MonitoringState,
     monitoringStatus: MonitoringStatus,
-    monitoredApps: List<String>,
+    monitoredApps: List<MonitoredApp>,
     dailyLimit: Int,
     onSaveDailyLimit: (Int) -> Unit,
     onPause: () -> Unit,
@@ -59,11 +60,15 @@ fun SettingsScreen(
     var batteryExempt by remember(context) {
         mutableStateOf(AccessibilityStatus.isIgnoringBatteryOptimizations(context))
     }
+    var overlayGranted by remember(context) {
+        mutableStateOf(Settings.canDrawOverlays(context))
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 batteryExempt = AccessibilityStatus.isIgnoringBatteryOptimizations(context)
+                overlayGranted = Settings.canDrawOverlays(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -98,23 +103,29 @@ fun SettingsScreen(
             )
         }
         item {
-            Text(
-                text = stringResource(R.string.home_monitored_apps_title),
-                style = MaterialTheme.typography.titleMedium,
+            OverlayPermissionCard(
+                alreadyGranted = overlayGranted,
                 modifier = Modifier.staggeredFadeIn(3),
             )
         }
-        itemsIndexed(monitoredApps) { index, appName ->
+        item {
+            Text(
+                text = stringResource(R.string.home_monitored_apps_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.staggeredFadeIn(4),
+            )
+        }
+        itemsIndexed(monitoredApps) { index, app ->
             MonitoredAppRow(
-                appName = appName,
-                modifier = Modifier.staggeredFadeIn(4 + index),
+                app = app,
+                modifier = Modifier.staggeredFadeIn(5 + index),
             )
         }
         item {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .staggeredFadeIn(4 + monitoredApps.size),
+                    .staggeredFadeIn(5 + monitoredApps.size),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 ),
@@ -264,7 +275,54 @@ private fun BatteryOptimizationCard(
 }
 
 @Composable
-private fun MonitoredAppRow(appName: String, modifier: Modifier = Modifier) {
+private fun OverlayPermissionCard(
+    alreadyGranted: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.overlay_permission_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(
+                    if (alreadyGranted) R.string.overlay_permission_ok
+                    else R.string.overlay_permission_message,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (!alreadyGranted) {
+                Button(
+                    onClick = {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:${context.packageName}"),
+                        )
+                        runCatching { context.startActivity(intent) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.overlay_permission_action))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonitoredAppRow(app: MonitoredApp, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -275,11 +333,24 @@ private fun MonitoredAppRow(appName: String, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = appName,
+                text = app.name,
                 style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(
+                    if (app.isActive) R.string.monitored_app_active
+                    else R.string.monitored_app_coming_soon,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (app.isActive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
             )
         }
     }
@@ -293,10 +364,10 @@ private fun SettingsScreenPreview() {
             monitoringState = MonitoringState.ACTIVE,
             monitoringStatus = MonitoringStatus.APP_NOT_ACTIVE,
             monitoredApps = listOf(
-                "Instagram (Reels)",
-                "YouTube (Shorts)",
-                "Facebook (Reels)",
-                "TikTok (video pendek)",
+                MonitoredApp("Instagram (Reels)", isActive = true),
+                MonitoredApp("YouTube (Shorts)", isActive = false),
+                MonitoredApp("Facebook (Reels)", isActive = false),
+                MonitoredApp("TikTok (video pendek)", isActive = false),
             ),
             dailyLimit = DailyLimitPolicy.DEFAULT_DAILY_LIMIT,
             onSaveDailyLimit = {},
