@@ -94,6 +94,36 @@ class VideoDetectionEngineTest {
     }
 
     @Test
+    fun frameLayoutIndexlessScrollCountsWhenAdvancing() {
+        enterReels()
+        now += VideoDetectionEngine.SCROLLY_COUNT_COOLDOWN_MS + 1
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "android.widget.FrameLayout",
+                scrollY = 100,
+            ),
+        )
+        val before = engine.sessionCount
+
+        val state = engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "android.widget.FrameLayout",
+                scrollY = 900,
+            ),
+        )
+
+        assertEquals(before + 1, state.sessionCount)
+        assertEquals(VideoDetectionStatus.VIDEO_CHANGED, state.status)
+        assertTrue(state.reason.orEmpty().startsWith("scroll_y_advanced_"))
+    }
+
+    @Test
     fun keluarDariReelsMenghentikanDeteksi() {
         enterReels()
         scroll(fromIndex = 18)

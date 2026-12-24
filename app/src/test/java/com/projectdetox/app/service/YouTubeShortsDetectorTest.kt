@@ -82,6 +82,34 @@ class YouTubeShortsDetectorTest {
     }
 
     @Test
+    fun `reel time bar from a11y tree returns REELS_DETECTED`() {
+        val status = detector.detect(
+            foregroundPackage = YouTubeShortsDetector.YOUTUBE_PACKAGE,
+            hasWindowContent = true,
+            observedViewIds = setOf(
+                "com.google.android.youtube:id/reel_time_bar",
+                "com.google.android.youtube:id/pivot_bar",
+            ),
+        )
+
+        assertEquals(MonitoringStatus.REELS_DETECTED, status)
+    }
+
+    @Test
+    fun `reel recycler from shorts feed returns REELS_DETECTED`() {
+        val status = detector.detect(
+            foregroundPackage = YouTubeShortsDetector.YOUTUBE_PACKAGE,
+            hasWindowContent = true,
+            observedViewIds = setOf(
+                "com.google.android.youtube:id/reel_recycler",
+                "com.google.android.youtube:id/reel_watch_player",
+            ),
+        )
+
+        assertEquals(MonitoringStatus.REELS_DETECTED, status)
+    }
+
+    @Test
     fun `plain watch page without short video markers returns PAGE_UNKNOWN`() {
         val status = detector.detect(
             foregroundPackage = YouTubeShortsDetector.YOUTUBE_PACKAGE,

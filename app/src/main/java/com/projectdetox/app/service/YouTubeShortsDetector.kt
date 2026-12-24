@@ -50,6 +50,10 @@ class YouTubeShortsDetector(
             "reel_player",
             "shorts_viewer",
             "reels_viewer",
+            "reel_time_bar",
+            "reel_recycler",
+            "reel_watch_player",
+            "reel_watch_fragment",
         )
 
         private val DEFAULT_EXCLUDED_VIEW_ID_PATTERNS = listOf(

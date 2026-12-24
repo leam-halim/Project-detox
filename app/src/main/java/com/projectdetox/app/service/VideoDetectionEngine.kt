@@ -84,7 +84,8 @@ class VideoDetectionEngine(
 
         val sourceClass = signal.sourceClass
         if (sourceClass != null && !sourceClass.contains(PAGER_CLASS_MARKER) &&
-            !sourceClass.contains(RECYCLER_CLASS_MARKER)
+            !sourceClass.contains(RECYCLER_CLASS_MARKER) &&
+            !sourceClass.contains(FRAME_LAYOUT_CLASS_MARKER)
         ) {
             return currentState()
         }
@@ -248,6 +249,7 @@ class VideoDetectionEngine(
     companion object {
         const val PAGER_CLASS_MARKER = "ViewPager"
         const val RECYCLER_CLASS_MARKER = "RecyclerView"
+        const val FRAME_LAYOUT_CLASS_MARKER = "FrameLayout"
         const val DEFAULT_REENTRY_DEBOUNCE_MS = 3_000L
         const val DEFAULT_MAX_REWIND_STEPS = 3
         const val MIN_SCROLLY_ADVANCE_PX = 400

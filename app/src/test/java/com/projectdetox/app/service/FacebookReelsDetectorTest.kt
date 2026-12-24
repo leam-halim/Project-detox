@@ -106,4 +106,42 @@ class FacebookReelsDetectorTest {
         assertEquals(listOf("com.facebook.katana:id/reels_media_group"), matches)
         assertTrue(matches.none { it.contains("reels_tab") })
     }
+
+    @Test
+    fun `selected content desc reels tab returns REELS_DETECTED`() {
+        val status = detector.detect(
+            foregroundPackage = FacebookReelsDetector.FACEBOOK_PACKAGE,
+            hasWindowContent = true,
+            observedViewIds = setOf("content_desc:Reels, Tab 1 dari 6"),
+            selectedTabIds = setOf("Reels, Tab 1 dari 6"),
+        )
+
+        assertEquals(MonitoringStatus.REELS_DETECTED, status)
+    }
+
+    @Test
+    fun `lihat reel content desc returns REELS_DETECTED`() {
+        val status = detector.detect(
+            foregroundPackage = FacebookReelsDetector.FACEBOOK_PACKAGE,
+            hasWindowContent = true,
+            observedViewIds = setOf(
+                "android:id/content",
+                "content_desc:Lihat reel Cryz & Jai",
+            ),
+        )
+
+        assertEquals(MonitoringStatus.REELS_DETECTED, status)
+    }
+
+    @Test
+    fun `selected non reels content desc tab returns APP_ACTIVE`() {
+        val status = detector.detect(
+            foregroundPackage = FacebookReelsDetector.FACEBOOK_PACKAGE,
+            hasWindowContent = true,
+            observedViewIds = setOf("content_desc:Kabar, Tab 2 dari 6"),
+            selectedTabIds = setOf("Kabar, Tab 2 dari 6"),
+        )
+
+        assertEquals(MonitoringStatus.APP_ACTIVE, status)
+    }
 }

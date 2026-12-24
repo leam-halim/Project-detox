@@ -28,6 +28,7 @@ class DetoxAccessibilityService : AccessibilityService() {
         val classNames: Set<String>,
         val tabStates: List<String>,
         val selectedTabIds: Set<String>,
+        val contentDescs: List<String>,
         val visitedNodes: Int,
         val truncated: Boolean,
     )
@@ -117,8 +118,13 @@ class DetoxAccessibilityService : AccessibilityService() {
 
         val eventPackage = event.packageName?.toString()
         when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ->
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                AppLog.i(
+                    TAG,
+                    "state_changed cdesc=${event.contentDescription} text=${event.text.take(3)}",
+                )
                 evaluateCurrentWindow(foregroundPackage = eventPackage, source = "window_state_changed")
+            }
 
             AccessibilityEvent.TYPE_WINDOWS_CHANGED ->
                 evaluateCurrentWindow(foregroundPackage = eventPackage, source = "windows_changed")
@@ -129,6 +135,7 @@ class DetoxAccessibilityService : AccessibilityService() {
                         foregroundPackage = eventPackage,
                         source = "window_content_changed",
                         throttleMs = CONTENT_EVALUATION_THROTTLE_MS,
+                        eventSource = event.source,
                     )
                 }
 
@@ -218,6 +225,7 @@ class DetoxAccessibilityService : AccessibilityService() {
         foregroundPackage: String? = null,
         source: String,
         throttleMs: Long = 0L,
+        eventSource: AccessibilityNodeInfo? = null,
     ) {
         val now = SystemClock.elapsedRealtime()
         if (throttleMs > 0 && now - lastContentEvaluationAt < throttleMs) return
@@ -239,12 +247,12 @@ class DetoxAccessibilityService : AccessibilityService() {
 
         MonitoringStatusHolder.markTargetActivity(now)
 
-        if (root == null) {
+        if (root == null && eventSource == null) {
             publish(MonitoringStatus.PAGE_UNKNOWN, source = source, foregroundPackage = resolvedPackage)
             return
         }
 
-        if (root.packageName?.toString() != resolvedPackage) {
+        if (root != null && root.packageName?.toString() != resolvedPackage) {
             AppLog.i(TAG, "root window is not the target package, keep last status source=$source")
             return
         }
@@ -254,7 +262,13 @@ class DetoxAccessibilityService : AccessibilityService() {
             return
         }
 
-        val structure = collectStructure(root)
+        val roots = collectTargetRoots(resolvedPackage, root) +
+            listOfNotNull(eventSource?.also { it.refresh() })
+        if (roots.isEmpty()) {
+            publish(MonitoringStatus.PAGE_UNKNOWN, source = source, foregroundPackage = resolvedPackage)
+            return
+        }
+        val structure = collectStructureFromRoots(roots)
         logStructureIfChanged(structure)
         val matches = detector.matchSurfaceIndicators(resolvedPackage, structure.viewIds)
         AppLog.i(
@@ -290,6 +304,7 @@ class DetoxAccessibilityService : AccessibilityService() {
             "structure ids=${structure.viewIds.sorted()} " +
                 "classes=${structure.classNames.sorted()} " +
                 "tabs=${structure.tabStates} " +
+                "contentDescs=${structure.contentDescs.take(30)} " +
                 "visited=${structure.visitedNodes} truncated=${structure.truncated}",
         )
     }
@@ -330,13 +345,37 @@ class DetoxAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun collectTargetRoots(resolvedPackage: String?, activeRoot: AccessibilityNodeInfo?): List<AccessibilityNodeInfo> {
+        val roots = mutableListOf<AccessibilityNodeInfo>()
+        activeRoot?.let {
+            it.refresh()
+            roots.add(it)
+        }
+        try {
+            for (window in windows) {
+                val windowRoot = window.root ?: continue
+                if (windowRoot.packageName?.toString() != resolvedPackage) continue
+                windowRoot.refresh()
+                if (roots.none { it == windowRoot }) roots.add(windowRoot)
+            }
+        } catch (_: Exception) {
+            // Some OEM builds throw when reading window roots; active root still works.
+        }
+        return roots
+    }
+
     private fun collectStructure(root: AccessibilityNodeInfo): WindowStructure {
+        return collectStructureFromRoots(listOf(root))
+    }
+
+    private fun collectStructureFromRoots(roots: List<AccessibilityNodeInfo>): WindowStructure {
         val viewIds = linkedSetOf<String>()
         val classNames = linkedSetOf<String>()
         val tabStates = mutableListOf<String>()
         val selectedTabIds = linkedSetOf<String>()
+        val contentDescs = mutableListOf<String>()
         val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
-        queue.add(root to 0)
+        roots.forEach { queue.add(it to 0) }
 
         var visited = 0
         var truncated = false
@@ -350,11 +389,26 @@ class DetoxAccessibilityService : AccessibilityService() {
             val viewId = node.viewIdResourceName
             viewId?.let { viewIds.add(it) }
             node.className?.toString()?.let { classNames.add(it) }
-            if (viewId != null && viewId.endsWith("_tab")) {
-                if (node.isSelected) selectedTabIds.add(viewId)
+            val contentDesc = node.contentDescription?.toString()
+            if (!contentDesc.isNullOrEmpty() && contentDescs.size < 50) {
+                contentDescs.add(contentDesc)
+            }
+            val hasUsableViewId = viewId != null &&
+                !viewId.contains("(name removed)") &&
+                !viewId.endsWith("/")
+            if (!hasUsableViewId && !contentDesc.isNullOrEmpty() && contentDesc.length <= 80) {
+                viewIds.add("$CONTENT_DESC_PREFIX$contentDesc")
+            }
+            val isNamedTab = viewId != null && viewId.endsWith("_tab")
+            val isDescTab = node.isSelected &&
+                node.className?.toString()?.contains("Tab") == true &&
+                !contentDesc.isNullOrEmpty()
+            if (isNamedTab || isDescTab) {
+                val tabIdentity = if (isNamedTab) viewId else contentDesc
+                if (tabIdentity != null && node.isSelected) selectedTabIds.add(tabIdentity)
                 val bounds = android.graphics.Rect()
                 node.getBoundsInScreen(bounds)
-                tabStates.add("$viewId selected=${node.isSelected} bounds=$bounds")
+                tabStates.add("$tabIdentity selected=${node.isSelected} bounds=$bounds")
             }
             if (depth >= MAX_DEPTH) continue
             for (index in 0 until node.childCount) {
@@ -366,6 +420,7 @@ class DetoxAccessibilityService : AccessibilityService() {
             classNames = classNames,
             tabStates = tabStates,
             selectedTabIds = selectedTabIds,
+            contentDescs = contentDescs,
             visitedNodes = visited,
             truncated = truncated,
         )
@@ -376,6 +431,7 @@ class DetoxAccessibilityService : AccessibilityService() {
         private const val CONTENT_EVALUATION_THROTTLE_MS = 500L
         private const val MAX_NODES = 800
         private const val MAX_DEPTH = 12
+        private const val CONTENT_DESC_PREFIX = "content_desc:"
 
         /** Never read window trees for these packages even if packageNames filter fails. */
         internal val EXCLUDED_PACKAGES = setOf(

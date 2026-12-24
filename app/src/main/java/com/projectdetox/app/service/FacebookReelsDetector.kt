@@ -19,7 +19,7 @@ class FacebookReelsDetector(
         foregroundPackage != FACEBOOK_PACKAGE -> MonitoringStatus.APP_NOT_ACTIVE
         !hasWindowContent || observedViewIds.isEmpty() -> MonitoringStatus.PAGE_UNKNOWN
         selectedTabIds.isNotEmpty() ->
-            if (selectedTabIds.any { it in surfaceTabViewIds }) {
+            if (selectedTabIds.any { isSelectedReelsTab(it) }) {
                 MonitoringStatus.REELS_DETECTED
             } else {
                 MonitoringStatus.APP_ACTIVE
@@ -28,6 +28,10 @@ class FacebookReelsDetector(
         matchSurfaceIndicators(observedViewIds).isNotEmpty() -> MonitoringStatus.REELS_DETECTED
         else -> MonitoringStatus.PAGE_UNKNOWN
     }
+
+    private fun isSelectedReelsTab(tabId: String): Boolean =
+        tabId in surfaceTabViewIds ||
+            tabId.contains("reels", ignoreCase = true)
 
     override fun matchSurfaceIndicators(observedViewIds: Set<String>): List<String> =
         observedViewIds
@@ -50,6 +54,7 @@ class FacebookReelsDetector(
             "reels_camera",
             "clips_viewer",
             "reels_container",
+            "Lihat reel",
         )
 
         private val DEFAULT_EXCLUDED_VIEW_ID_PATTERNS = listOf(

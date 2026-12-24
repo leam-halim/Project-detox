@@ -5,7 +5,7 @@
 **Cakupan:** seluruh source `app/src` (main + test), Manifest, accessibility config, Gradle  
 **Fokus:** fungsi & fitur (bukan UI/UX)  
 **Target app saat ini:** Instagram Reels, YouTube Shorts, Facebook Reels, TikTok  
-**Unit test terakhir:** 220 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
+**Unit test terakhir:** 226 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
 **Status:** Batch 0–5 + multi-app sudah diimplementasikan — lihat §9.
 
 > **Catatan:** sebagian besar isi §3 dan §4 di bawah sudah diperbaiki setelah laporan awal.  
@@ -398,11 +398,11 @@ Batch 0 (data jujur: date, pause, crash)
 | §4.10 Survivability boot | ✅ | `BootReceiver` + notifikasi saat service mati pasca-boot/update |
 | Overlay permission request | ✅ | Settings card + Home `OverlayOffCard` |
 | UI redesign | ✅ | warm graphite + teal (`ded2ca1`) |
-| Multi-app (YT/FB/TikTok) | ✅ | `MultiAppSurfaceDetector`, per-app detectors, `packageNames` 5 package (IG/YT/FB/musically/trill), engine per-package + scrollY fallback TikTok, device smoke IG+TikTok |
+| Multi-app (YT/FB/TikTok) | ✅ | `MultiAppSurfaceDetector`, per-app detectors, `packageNames` 5 package (IG/YT/FB/musically/trill), engine per-package + scrollY fallback, device smoke IG+YT+FB+TikTok (Redmi 9 + Tecno CM5) |
 | Uji fisik app bank | ⚠️ belum | exclude list sudah ada |
 | Room migration / exportSchema | ⚠️ v1 saja | wajar |
 
-**Unit test:** 220 tests, 0 failures.
+**Unit test:** 226 tests, 0 failures.
 
 ---
 
