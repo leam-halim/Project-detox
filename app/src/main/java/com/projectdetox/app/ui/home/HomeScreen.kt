@@ -36,9 +36,11 @@ fun HomeScreen(
     uiState: HomeUiState,
     monitoringState: MonitoringState,
     serviceEnabled: Boolean,
+    overlayGranted: Boolean,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
+    onOpenOverlaySettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -57,12 +59,25 @@ fun HomeScreen(
                 )
             }
         }
+        if (serviceEnabled && !overlayGranted) {
+            item {
+                OverlayOffCard(
+                    onOpenOverlaySettings = onOpenOverlaySettings,
+                    modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 0 else 1),
+                )
+            }
+        }
+        val summaryIndex = when {
+            !serviceEnabled -> 1
+            !overlayGranted -> 1
+            else -> 0
+        }
         item {
             TodaySummaryCard(
                 totalVideosToday = uiState.totalVideosToday,
                 dailyLimit = uiState.dailyLimit,
                 limitStatus = uiState.limitStatus,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 0 else 1),
+                modifier = Modifier.staggeredFadeIn(summaryIndex),
             )
         }
         item {
@@ -70,12 +85,12 @@ fun HomeScreen(
                 monitoringState = monitoringState,
                 onPause = onPause,
                 onResume = onResume,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 1 else 2),
+                modifier = Modifier.staggeredFadeIn(summaryIndex + 1),
             )
         }
         item {
             SectionSpacer(
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 2 else 3),
+                modifier = Modifier.staggeredFadeIn(summaryIndex + 2),
             ) {
                 Text(
                     text = stringResource(R.string.home_monitored_apps_title),
@@ -87,7 +102,7 @@ fun HomeScreen(
         itemsIndexed(uiState.monitoredApps) { index, app ->
             MonitoredAppCard(
                 app = app,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 3 + index else 4 + index),
+                modifier = Modifier.staggeredFadeIn(summaryIndex + 3 + index),
             )
         }
     }
@@ -332,6 +347,34 @@ private fun MonitoredAppCard(app: MonitoredApp, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun OverlayOffCard(
+    onOpenOverlaySettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AppCard(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Text(
+            text = stringResource(R.string.home_overlay_off_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.home_overlay_off_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = onOpenOverlaySettings,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = stringResource(R.string.overlay_permission_action))
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
@@ -343,9 +386,11 @@ private fun HomeScreenPreview() {
             ),
             monitoringState = MonitoringState.ACTIVE,
             serviceEnabled = true,
+            overlayGranted = true,
             onPause = {},
             onResume = {},
             onOpenAccessibilitySettings = {},
+            onOpenOverlaySettings = {},
         )
     }
 }

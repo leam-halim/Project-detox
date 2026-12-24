@@ -22,9 +22,11 @@ Aplikasi Android **digital wellbeing** untuk menghitung dan mengendalikan kebias
 | Daily Limit + notifikasi (mendekati 80% / tercapai) | ✅ |
 | Blocking overlay di Reels saat limit tercapai (+ challenge) | ✅ |
 | Kompatibilitas app perbankan (package filter + exclude list) | ✅ |
-| Gamifikasi (streak, achievement) | ⏳ |
+| Gamifikasi (streak, achievement) | ✅ |
 | Multi-app (YouTube Shorts, Facebook Reels, TikTok) | ⏳ ditunda |
-| Distribusi APK release (signing, ProGuard) | ⏳ |
+| Distribusi APK release (signing, ProGuard/R8) | ✅ |
+| Survivability (boot check + notifikasi service mati) | ✅ |
+| Redesign UI (warm graphite + teal) | ✅ |
 
 ## Target Aplikasi
 
@@ -79,7 +81,7 @@ Accessibility Event
 ./gradlew :app:assembleDebug
 ```
 
-Unit test: **157 tests, 0 failures** (detector, engine, counter, DB, limit, block, policy).
+Unit test: **179 tests, 0 failures** (detector, engine, counter, DB, limit, block, policy, survival).
 
 ## Lisensi
 

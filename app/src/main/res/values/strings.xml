@@ -99,4 +99,9 @@
     <string name="block_challenge_hint">Jawaban</string>
     <string name="block_challenge_submit">Kirim</string>
     <string name="block_challenge_wrong">Jawaban salah. Coba lagi.</string>
+    <string name="boot_notification_channel">Status monitoring</string>
+    <string name="boot_service_off_title">Monitoring belum aktif</string>
+    <string name="boot_service_off_body">Accessibility Service Project Detox tidak aktif setelah perangkat menyala. Buka aplikasi untuk mengaktifkan kembali.</string>
+    <string name="home_overlay_off_title">Izin overlay belum diberikan</string>
+    <string name="home_overlay_off_body">Dynamic Island dan pemblokiran Reels butuh izin "Tampilkan di atas aplikasi lain". Monitoring tetap berjalan tanpa izin ini.</string>
 </resources>

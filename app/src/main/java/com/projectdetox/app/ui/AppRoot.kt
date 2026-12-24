@@ -52,6 +52,7 @@ fun AppRoot(
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
     var showServiceOffPrompt by rememberSaveable { mutableStateOf(false) }
     var serviceEnabled by rememberSaveable { mutableStateOf(true) }
+    var overlayGranted by rememberSaveable { mutableStateOf(true) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -63,6 +64,7 @@ fun AppRoot(
     fun refreshServiceEnabled() {
         val enabled = AccessibilityStatus.isServiceEnabled(context)
         serviceEnabled = enabled
+        overlayGranted = Settings.canDrawOverlays(context)
         if (!enabled) {
             showServiceOffPrompt = true
         }
@@ -172,10 +174,19 @@ fun AppRoot(
                     uiState = uiState,
                     monitoringState = monitoringState,
                     serviceEnabled = serviceEnabled,
+                    overlayGranted = overlayGranted,
                     onPause = viewModel::pauseMonitoring,
                     onResume = viewModel::resumeMonitoring,
                     onOpenAccessibilitySettings = {
                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    },
+                    onOpenOverlaySettings = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:${context.packageName}"),
+                            ),
+                        )
                     },
                     modifier = Modifier,
                 )

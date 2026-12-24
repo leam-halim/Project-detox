@@ -1,11 +1,15 @@
 # AUDIT.md — Project Detox
 
 **Tanggal audit:** 2026-12-01  
+**Terakhir diperbarui:** 2026-12-24 (setelah Batch 0–5 + gamifikasi + UI redesign + survivability)  
 **Cakupan:** seluruh source `app/src` (main + test), Manifest, accessibility config, Gradle  
 **Fokus:** fungsi & fitur (bukan UI/UX)  
 **Target app saat ini:** Instagram Reels saja  
-**Unit test terakhir:** 82 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
-**Belum ada perubahan kode** — laporan ini menunggu persetujuan sebelum implementasi.
+**Unit test terakhir:** 179 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
+**Status:** sebagian besar rekomendasi Batch 0–5 sudah diimplementasikan — lihat §9.
+
+> **Catatan:** sebagian besar isi §3 dan §4 di bawah sudah diperbaiki setelah laporan awal.  
+> §9 berisi status terkini per item.
 
 ---
 
@@ -381,4 +385,25 @@ Batch 0 (data jujur: date, pause, crash)
 
 ---
 
-*Laporan audit ini tidak mengubah kode. Menunggu persetujuan Anda sebelum implementasi Batch 0 (atau koreksi prioritas).*
+## 9. Status terkini (2026-12-24)
+
+| Batch / Item | Status | Bukti |
+|--------------|--------|-------|
+| Batch 0 — date basi, pause persist, crash counter, overlay leak, own-app status | ✅ | `TodayFlow`, `MonitoringStateHolder`, service try/catch, idempotent start/stop, `MainActivity.onResume` |
+| Batch 1 — `packageNames=IG`, exclude bank, gate log, status check saat app dibuka | ✅ | `accessibility_service_config.xml`, `EXCLUDED_PACKAGES`, `AppLog`, `AppRoot` |
+| Batch 2 — Daily Limit + notifikasi 80%/100% | ✅ | `DailyLimitStore`, `LimitNotifier`, `DailyLimitPolicy` |
+| Batch 3 — Blocking Reels + challenge | ✅ | `ReelsBlockOverlay`, `LimitBlockHolder`, `BlockPolicy` |
+| Batch 4 — Streak + achievement | ✅ | `StreakPolicy`, `AchievementPolicy`, Stats UI |
+| Batch 5 — Signing + R8 | ✅ | `keystore.properties`, `rules.keep`, `assembleRelease` |
+| §4.10 Survivability boot | ✅ | `BootReceiver` + notifikasi saat service mati pasca-boot/update |
+| Overlay permission request | ✅ | Settings card + Home `OverlayOffCard` |
+| UI redesign | ✅ | warm graphite + teal (`ded2ca1`) |
+| Multi-app (YT/FB/TikTok) | ⏳ ditunda | sesuai instruksi |
+| Uji fisik app bank | ⚠️ belum | exclude list sudah ada |
+| Room migration / exportSchema | ⚠️ v1 saja | wajar |
+
+**Unit test:** 179 tests, 0 failures.
+
+---
+
+*Laporan audit awal (§0–§8) dipertahankan sebagai rekam jejak; status terkini di §9.*
