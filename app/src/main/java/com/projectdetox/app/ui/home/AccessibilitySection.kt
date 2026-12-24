@@ -4,12 +4,9 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,15 +15,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.projectdetox.app.R
 import com.projectdetox.app.domain.model.MonitoringState
 import com.projectdetox.app.domain.model.MonitoringStatus
+import com.projectdetox.app.ui.components.AppCard
+import com.projectdetox.app.ui.components.StatusValueRow
+import com.projectdetox.app.ui.theme.Dimens
 import com.projectdetox.app.ui.theme.ProjectDetoxTheme
 
 private enum class SectionDialog { NONE, SETTINGS, RESUME }
@@ -42,52 +40,56 @@ fun AccessibilitySection(
     val context = LocalContext.current
     var dialog by remember { mutableStateOf(SectionDialog.NONE) }
 
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.accessibility_section_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.accessibility_description),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            StatusRow(
-                label = stringResource(R.string.monitoring_state_label),
-                value = monitoringStateLabel(monitoringState),
-                valueColor = MaterialTheme.colorScheme.primary,
-            )
-            StatusRow(
-                label = stringResource(R.string.accessibility_status_label),
-                value = statusLabel(monitoringStatus),
-                valueColor = MaterialTheme.colorScheme.secondary,
-            )
-            when (monitoringState) {
-                MonitoringState.ACTIVE -> Button(
-                    onClick = onPause,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.monitoring_pause))
-                }
+    AppCard(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.accessibility_section_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.accessibility_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        StatusValueRow(
+            label = stringResource(R.string.monitoring_state_label),
+            value = monitoringStateLabel(monitoringState),
+            valueColor = when (monitoringState) {
+                MonitoringState.ACTIVE -> MaterialTheme.colorScheme.primary
+                MonitoringState.PAUSED -> MaterialTheme.colorScheme.tertiary
+                MonitoringState.DISABLED -> MaterialTheme.colorScheme.error
+            },
+            dotColor = when (monitoringState) {
+                MonitoringState.ACTIVE -> MaterialTheme.colorScheme.primary
+                MonitoringState.PAUSED -> MaterialTheme.colorScheme.tertiary
+                MonitoringState.DISABLED -> MaterialTheme.colorScheme.error
+            },
+        )
+        StatusValueRow(
+            label = stringResource(R.string.accessibility_status_label),
+            value = statusLabel(monitoringStatus),
+            valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        when (monitoringState) {
+            MonitoringState.ACTIVE -> Button(
+                onClick = onPause,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.monitoring_pause))
+            }
 
-                MonitoringState.PAUSED -> Button(
-                    onClick = { dialog = SectionDialog.RESUME },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.monitoring_resume))
-                }
+            MonitoringState.PAUSED -> Button(
+                onClick = { dialog = SectionDialog.RESUME },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.monitoring_resume))
+            }
 
-                MonitoringState.DISABLED -> Button(
-                    onClick = { dialog = SectionDialog.SETTINGS },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.accessibility_open_settings))
-                }
+            MonitoringState.DISABLED -> Button(
+                onClick = { dialog = SectionDialog.SETTINGS },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.accessibility_open_settings))
             }
         }
     }
@@ -136,25 +138,6 @@ fun AccessibilitySection(
         )
 
         SectionDialog.NONE -> Unit
-    }
-}
-
-@Composable
-internal fun StatusRow(label: String, value: String, valueColor: androidx.compose.ui.graphics.Color) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = valueColor,
-        )
     }
 }
 

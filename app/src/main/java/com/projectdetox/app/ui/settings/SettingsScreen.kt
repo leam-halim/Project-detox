@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,8 +39,12 @@ import com.projectdetox.app.domain.model.MonitoringState
 import com.projectdetox.app.domain.model.MonitoringStatus
 import com.projectdetox.app.service.AccessibilityStatus
 import com.projectdetox.app.ui.animation.staggeredFadeIn
+import com.projectdetox.app.ui.components.AppCard
+import com.projectdetox.app.ui.components.StatusDot
+import com.projectdetox.app.ui.components.StatusValueRow
 import com.projectdetox.app.ui.home.AccessibilitySection
 import com.projectdetox.app.ui.home.MonitoredApp
+import com.projectdetox.app.ui.theme.Dimens
 import com.projectdetox.app.ui.theme.ProjectDetoxTheme
 
 @Composable
@@ -77,8 +79,11 @@ fun SettingsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(
+            horizontal = Dimens.ScreenHorizontal,
+            vertical = Dimens.ScreenVertical,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Dimens.CardGap),
     ) {
         item {
             AccessibilitySection(
@@ -111,8 +116,12 @@ fun SettingsScreen(
         item {
             Text(
                 text = stringResource(R.string.home_monitored_apps_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.staggeredFadeIn(4),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .staggeredFadeIn(4),
             )
         }
         itemsIndexed(monitoredApps) { index, app ->
@@ -122,18 +131,14 @@ fun SettingsScreen(
             )
         }
         item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .staggeredFadeIn(5 + monitoredApps.size),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                ),
+            AppCard(
+                modifier = Modifier.staggeredFadeIn(5 + monitoredApps.size),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
             ) {
                 Text(
                     text = stringResource(R.string.accessibility_service_description),
-                    modifier = Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -152,63 +157,59 @@ private fun DailyLimitCard(
     val invalidMessage = stringResource(R.string.daily_limit_invalid)
     val savedMessage = stringResource(R.string.daily_limit_saved)
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.daily_limit_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.daily_limit_description),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            OutlinedTextField(
-                value = fieldText,
-                onValueChange = { raw ->
-                    fieldText = raw
-                    errorText = null
+    AppCard(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.daily_limit_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.daily_limit_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = fieldText,
+            onValueChange = { raw ->
+                fieldText = raw
+                errorText = null
+                savedFlash = false
+            },
+            label = { Text(text = stringResource(R.string.daily_limit_label)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = errorText != null,
+            supportingText = errorText?.let { message ->
+                { Text(text = message) }
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = {
+                val parsed = fieldText.trim().toIntOrNull()
+                if (parsed == null ||
+                    parsed < DailyLimitPolicy.MIN_DAILY_LIMIT ||
+                    parsed > DailyLimitPolicy.MAX_DAILY_LIMIT
+                ) {
+                    errorText = invalidMessage
                     savedFlash = false
-                },
-                label = { Text(text = stringResource(R.string.daily_limit_label)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                isError = errorText != null,
-                supportingText = errorText?.let { message ->
-                    { Text(text = message) }
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = {
-                    val parsed = fieldText.trim().toIntOrNull()
-                    if (parsed == null ||
-                        parsed < DailyLimitPolicy.MIN_DAILY_LIMIT ||
-                        parsed > DailyLimitPolicy.MAX_DAILY_LIMIT
-                    ) {
-                        errorText = invalidMessage
-                        savedFlash = false
-                    } else {
-                        errorText = null
-                        onSave(parsed)
-                        fieldText = DailyLimitPolicy.sanitize(parsed).toString()
-                        savedFlash = true
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
+                } else {
+                    errorText = null
+                    onSave(parsed)
+                    fieldText = DailyLimitPolicy.sanitize(parsed).toString()
+                    savedFlash = true
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = stringResource(R.string.daily_limit_save))
+        }
+        if (savedFlash) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
             ) {
-                Text(text = stringResource(R.string.daily_limit_save))
-            }
-            if (savedFlash) {
+                StatusDot(color = MaterialTheme.colorScheme.primary)
                 Text(
                     text = savedMessage,
                     style = MaterialTheme.typography.bodySmall,
@@ -225,50 +226,39 @@ private fun BatteryOptimizationCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.battery_optimization_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(
-                    if (alreadyExempt) R.string.battery_optimization_ok
-                    else R.string.battery_optimization_message,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (!alreadyExempt) {
-                Button(
-                    onClick = {
-                        // Prefer the direct system dialog; fall back to the list screen.
-                        val direct = Intent(
-                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                            android.net.Uri.parse("package:${context.packageName}"),
-                        )
-                        runCatching { context.startActivity(direct) }
-                            .onFailure {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-                                    )
-                                }
+    AppCard(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.battery_optimization_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(
+                if (alreadyExempt) R.string.battery_optimization_ok
+                else R.string.battery_optimization_message,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!alreadyExempt) {
+            Button(
+                onClick = {
+                    val direct = Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        android.net.Uri.parse("package:${context.packageName}"),
+                    )
+                    runCatching { context.startActivity(direct) }
+                        .onFailure {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                                )
                             }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.battery_optimization_action))
-                }
+                        }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.battery_optimization_action))
             }
         }
     }
@@ -280,42 +270,32 @@ private fun OverlayPermissionCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.overlay_permission_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(
-                    if (alreadyGranted) R.string.overlay_permission_ok
-                    else R.string.overlay_permission_message,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (!alreadyGranted) {
-                Button(
-                    onClick = {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            android.net.Uri.parse("package:${context.packageName}"),
-                        )
-                        runCatching { context.startActivity(intent) }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.overlay_permission_action))
-                }
+    AppCard(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.overlay_permission_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(
+                if (alreadyGranted) R.string.overlay_permission_ok
+                else R.string.overlay_permission_message,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!alreadyGranted) {
+            Button(
+                onClick = {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:${context.packageName}"),
+                    )
+                    runCatching { context.startActivity(intent) }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.overlay_permission_action))
             }
         }
     }
@@ -323,35 +303,40 @@ private fun OverlayPermissionCard(
 
 @Composable
 private fun MonitoredAppRow(app: MonitoredApp, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+    AppCard(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = app.name,
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Text(
-                text = stringResource(
-                    if (app.isActive) R.string.monitored_app_active
-                    else R.string.monitored_app_coming_soon,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (app.isActive) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline
-                },
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+            ) {
+                if (app.isActive) {
+                    StatusDot(color = MaterialTheme.colorScheme.primary)
+                }
+                Text(
+                    text = stringResource(
+                        if (app.isActive) R.string.monitored_app_active
+                        else R.string.monitored_app_coming_soon,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (app.isActive) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         }
     }
 }

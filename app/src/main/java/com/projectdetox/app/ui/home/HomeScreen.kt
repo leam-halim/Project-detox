@@ -4,16 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,9 @@ import com.projectdetox.app.domain.LimitStatus
 import com.projectdetox.app.domain.model.MonitoringState
 import com.projectdetox.app.ui.animation.AnimatedCountText
 import com.projectdetox.app.ui.animation.staggeredFadeIn
+import com.projectdetox.app.ui.components.AppCard
+import com.projectdetox.app.ui.components.StatusDot
+import com.projectdetox.app.ui.theme.Dimens
 import com.projectdetox.app.ui.theme.ProjectDetoxTheme
 
 @Composable
@@ -39,8 +43,11 @@ fun HomeScreen(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(
+            horizontal = Dimens.ScreenHorizontal,
+            vertical = Dimens.ScreenVertical,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Dimens.CardGap),
     ) {
         if (!serviceEnabled) {
             item {
@@ -51,18 +58,11 @@ fun HomeScreen(
             }
         }
         item {
-            Text(
-                text = stringResource(R.string.home_tagline),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 0 else 1),
-            )
-        }
-        item {
             TodaySummaryCard(
                 totalVideosToday = uiState.totalVideosToday,
                 dailyLimit = uiState.dailyLimit,
                 limitStatus = uiState.limitStatus,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 1 else 2),
+                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 0 else 1),
             )
         }
         item {
@@ -70,25 +70,41 @@ fun HomeScreen(
                 monitoringState = monitoringState,
                 onPause = onPause,
                 onResume = onResume,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 2 else 3),
+                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 1 else 2),
             )
         }
         item {
-            Text(
-                text = stringResource(R.string.home_monitored_apps_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 3 else 4),
-            )
+            SectionSpacer(
+                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 2 else 3),
+            ) {
+                Text(
+                    text = stringResource(R.string.home_monitored_apps_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         itemsIndexed(uiState.monitoredApps) { index, app ->
             MonitoredAppCard(
                 app = app,
-                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 4 + index else 5 + index),
+                modifier = Modifier.staggeredFadeIn(if (serviceEnabled) 3 + index else 4 + index),
             )
         }
     }
 }
 
+@Composable
+private fun SectionSpacer(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(4.dp))
+        content()
+    }
+}
+
+/** The one bright moment on Home: today's count as a quiet ledger figure. */
 @Composable
 private fun TodaySummaryCard(
     totalVideosToday: Int,
@@ -96,57 +112,80 @@ private fun TodaySummaryCard(
     limitStatus: LimitStatus,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimens.RowGap),
         ) {
             Text(
                 text = stringResource(R.string.video_today_total_label),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             AnimatedCountText(
                 count = totalVideosToday,
                 style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             when (limitStatus) {
                 LimitStatus.NEAR_LIMIT -> {
-                    Text(
-                        text = stringResource(R.string.limit_status_near),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+                    ) {
+                        StatusDot(color = MaterialTheme.colorScheme.tertiary)
+                        Text(
+                            text = stringResource(R.string.limit_status_near),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
                     Text(
                         text = stringResource(
                             R.string.block_count_format,
                             totalVideosToday,
                             dailyLimit,
                         ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+
                 LimitStatus.LIMIT_REACHED -> {
-                    Text(
-                        text = stringResource(R.string.limit_status_reached),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+                    ) {
+                        StatusDot(color = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = stringResource(R.string.limit_status_reached),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                     Text(
                         text = stringResource(
                             R.string.block_count_format,
                             totalVideosToday,
                             dailyLimit,
                         ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                LimitStatus.OK -> Unit
+
+                LimitStatus.OK -> {
+                    Text(
+                        text = stringResource(
+                            R.string.block_count_format,
+                            totalVideosToday,
+                            dailyLimit,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -157,34 +196,25 @@ private fun ServiceOffCard(
     onOpenAccessibilitySettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-        ),
+    AppCard(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.errorContainer,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Text(
+            text = stringResource(R.string.service_off_prompt_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Text(
+            text = stringResource(R.string.service_off_prompt_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Button(
+            onClick = onOpenAccessibilitySettings,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = stringResource(R.string.service_off_prompt_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Text(
-                text = stringResource(R.string.service_off_prompt_message),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Button(
-                onClick = onOpenAccessibilitySettings,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.service_off_prompt_open))
-            }
+            Text(text = stringResource(R.string.service_off_prompt_open))
         }
     }
 }
@@ -196,26 +226,40 @@ private fun MonitoringQuickCard(
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+            ) {
                 Text(
                     text = stringResource(R.string.monitoring_state_label),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    text = monitoringStateLabel(monitoringState),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+                ) {
+                    StatusDot(
+                        color = when (monitoringState) {
+                            MonitoringState.ACTIVE -> MaterialTheme.colorScheme.primary
+                            MonitoringState.PAUSED -> MaterialTheme.colorScheme.tertiary
+                            MonitoringState.DISABLED -> MaterialTheme.colorScheme.error
+                        },
+                        contentDescription = monitoringStateLabel(monitoringState),
+                    )
+                    Text(
+                        text = monitoringStateLabel(monitoringState),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
-            androidx.compose.material3.TextButton(
+            TextButton(
                 onClick = {
                     when (monitoringState) {
                         MonitoringState.ACTIVE -> onPause()
@@ -250,35 +294,40 @@ private fun monitoringStateLabel(state: MonitoringState): String = stringResourc
 
 @Composable
 private fun MonitoredAppCard(app: MonitoredApp, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+    AppCard(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = app.name,
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Text(
-                text = stringResource(
-                    if (app.isActive) R.string.monitored_app_active
-                    else R.string.monitored_app_coming_soon,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (app.isActive) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline
-                },
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+            ) {
+                if (app.isActive) {
+                    StatusDot(color = MaterialTheme.colorScheme.primary)
+                }
+                Text(
+                    text = stringResource(
+                        if (app.isActive) R.string.monitored_app_active
+                        else R.string.monitored_app_coming_soon,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (app.isActive) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         }
     }
 }

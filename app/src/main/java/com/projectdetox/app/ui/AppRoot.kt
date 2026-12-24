@@ -6,18 +6,20 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.projectdetox.app.R
 import com.projectdetox.app.service.AccessibilityStatus
+import com.projectdetox.app.ui.animation.AppEasing
 import com.projectdetox.app.ui.home.HomeScreen
 import com.projectdetox.app.ui.home.HomeViewModel
 import com.projectdetox.app.ui.settings.SettingsScreen
@@ -74,7 +77,6 @@ fun AppRoot(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        // Observer does not receive ON_RESUME retroactively if already resumed.
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             refreshServiceEnabled()
         }
@@ -105,22 +107,34 @@ fun AppRoot(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = {
-                AnimatedContent(
-                    targetState = currentScreen,
-                    transitionSpec = {
-                        fadeIn(tween(SCREEN_TRANSITION_MS))
-                            .togetherWith(fadeOut(tween(120)))
-                    },
-                    label = "topBarTitle",
-                ) { screen ->
-                    Text(text = stringResource(screen.titleRes()))
-                }
-            })
+            TopAppBar(
+                title = {
+                    AnimatedContent(
+                        targetState = currentScreen,
+                        transitionSpec = {
+                            fadeIn(tween(SCREEN_TRANSITION_MS, easing = AppEasing))
+                                .togetherWith(fadeOut(tween(120, easing = AppEasing)))
+                        },
+                        label = "topBarTitle",
+                    ) { screen ->
+                        Text(
+                            text = stringResource(screen.titleRes()),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ) {
                 AppScreen.entries.forEach { screen ->
                     NavigationBarItem(
                         selected = currentScreen == screen,
@@ -132,6 +146,13 @@ fun AppRoot(
                             )
                         },
                         label = { Text(text = stringResource(screen.labelRes)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                     )
                 }
             }
@@ -141,13 +162,8 @@ fun AppRoot(
             targetState = currentScreen,
             modifier = Modifier.padding(innerPadding),
             transitionSpec = {
-                val forward = targetState.ordinal > initialState.ordinal
-                val slideIn = slideInHorizontally(
-                    animationSpec = tween(SCREEN_TRANSITION_MS),
-                    initialOffsetX = { full -> if (forward) full / 6 else -full / 6 },
-                )
-                (fadeIn(tween(SCREEN_TRANSITION_MS)) + slideIn)
-                    .togetherWith(fadeOut(tween(140)))
+                fadeIn(tween(SCREEN_TRANSITION_MS, easing = AppEasing))
+                    .togetherWith(fadeOut(tween(140, easing = AppEasing)))
             },
             label = "screenTransition",
         ) { screen ->

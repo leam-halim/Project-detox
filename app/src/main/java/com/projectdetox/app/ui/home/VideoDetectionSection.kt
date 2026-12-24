@@ -1,22 +1,19 @@
 package com.projectdetox.app.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.projectdetox.app.R
 import com.projectdetox.app.domain.model.MonitoringStatus
 import com.projectdetox.app.domain.model.VideoDetectionState
 import com.projectdetox.app.domain.model.VideoDetectionStatus
-import com.projectdetox.app.ui.animation.AnimatedCountText
+import com.projectdetox.app.ui.components.AppCard
+import com.projectdetox.app.ui.components.CountValueRow
+import com.projectdetox.app.ui.components.StatusValueRow
 import com.projectdetox.app.ui.theme.ProjectDetoxTheme
 
 @Composable
@@ -27,62 +24,38 @@ fun VideoDetectionSection(
     instagramVideosToday: Int,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.video_detection_section_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.video_detection_description),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            AnimatedCountRow(
-                label = stringResource(R.string.video_today_total_label),
-                count = totalVideosToday,
-            )
-            AnimatedCountRow(
-                label = stringResource(R.string.video_today_instagram_label),
-                count = instagramVideosToday,
-            )
-            StatusRow(
-                label = stringResource(R.string.video_detection_reels_label),
-                value = statusLabel(monitoringStatus),
-                valueColor = MaterialTheme.colorScheme.secondary,
-            )
-            AnimatedCountRow(
-                label = stringResource(R.string.video_detection_session_count_label),
-                count = detectionState.sessionCount,
-            )
-            StatusRow(
-                label = stringResource(R.string.video_detection_engine_label),
-                value = engineStatusLabel(detectionState.status),
-                valueColor = MaterialTheme.colorScheme.tertiary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AnimatedCountRow(label: String, count: Int) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-    ) {
+    AppCard(modifier = modifier) {
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
+            text = stringResource(R.string.video_detection_section_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        AnimatedCountText(
-            count = count,
+        Text(
+            text = stringResource(R.string.video_detection_description),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        CountValueRow(
+            label = stringResource(R.string.video_today_total_label),
+            count = totalVideosToday,
+        )
+        CountValueRow(
+            label = stringResource(R.string.video_today_instagram_label),
+            count = instagramVideosToday,
+        )
+        StatusValueRow(
+            label = stringResource(R.string.video_detection_reels_label),
+            value = statusLabel(monitoringStatus),
+            valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        CountValueRow(
+            label = stringResource(R.string.video_detection_session_count_label),
+            count = detectionState.sessionCount,
+        )
+        StatusValueRow(
+            label = stringResource(R.string.video_detection_engine_label),
+            value = engineStatusLabel(detectionState.status),
+            valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

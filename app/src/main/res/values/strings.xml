@@ -52,7 +52,7 @@
     <string name="stats_no_history">Belum ada riwayat penggunaan.</string>
     <string name="stats_streak_title">Streak di bawah batas</string>
     <string name="stats_streak_unit">hari berturut-turut</string>
-    <string name="stats_streak_active">Kamu sudah %1$d hari berturut-turut di bawah batas harian. Pertahankan!</string>
+    <string name="stats_streak_active">Kamu sudah %1$d hari berturut-turut di bawah batas harian. Pertahankan.</string>
     <string name="stats_streak_none">Belum ada streak. Hari ini masih di bawah batas — mulai hitung sejak sekarang.</string>
     <string name="stats_achievements_title">Pencapaian</string>
     <string name="achievement_streak_3">Streak 3 hari</string>

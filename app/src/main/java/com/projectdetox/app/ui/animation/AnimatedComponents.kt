@@ -1,6 +1,6 @@
 package com.projectdetox.app.ui.animation
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
@@ -13,8 +13,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 
-private const val DEFAULT_DURATION_MS = 450
-private const val STAGGER_MS = 70
+/** One easing for the whole app. */
+val AppEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
+private const val DEFAULT_DURATION_MS = 320
+private const val STAGGER_MS = 50
+private const val MAX_STAGGER_INDEX = 5
+private const val RISE_DISTANCE_PX = 8f
 
 @Composable
 fun AnimatedCountText(
@@ -28,7 +33,7 @@ fun AnimatedCountText(
         targetValue = count,
         animationSpec = tween(
             durationMillis = DEFAULT_DURATION_MS,
-            easing = FastOutSlowInEasing,
+            easing = AppEasing,
         ),
         label = "count",
     )
@@ -49,28 +54,30 @@ fun animateBarFraction(
     val progress by animateFloatAsState(
         targetValue = targetFraction,
         animationSpec = tween(
-            durationMillis = 550,
+            durationMillis = 400,
             delayMillis = index * STAGGER_MS,
-            easing = FastOutSlowInEasing,
+            easing = AppEasing,
         ),
         label = "bar",
     )
     return progress
 }
 
+/** Entrance only: short fade + small rise, stagger capped so long lists don't crawl. */
 @Composable
 fun Modifier.staggeredFadeIn(index: Int): Modifier {
+    val capped = index.coerceAtMost(MAX_STAGGER_INDEX)
     val progress by animateFloatAsState(
         targetValue = 1f,
         animationSpec = tween(
             durationMillis = DEFAULT_DURATION_MS,
-            delayMillis = index * STAGGER_MS,
-            easing = FastOutSlowInEasing,
+            delayMillis = capped * STAGGER_MS,
+            easing = AppEasing,
         ),
         label = "stagger",
     )
     return this.graphicsLayer {
         alpha = progress
-        translationY = (1f - progress) * 32f
+        translationY = (1f - progress) * RISE_DISTANCE_PX
     }
 }
