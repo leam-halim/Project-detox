@@ -5,8 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.projectdetox.app.data.DataContainer
 import com.projectdetox.app.data.DailyLimitStore
+import com.projectdetox.app.domain.AchievementPolicy
 import com.projectdetox.app.domain.DashboardSummary
 import com.projectdetox.app.domain.DailyLimitPolicy
+import com.projectdetox.app.domain.StreakPolicy
+import com.projectdetox.app.domain.model.DailyUsage
 import com.projectdetox.app.domain.model.MonitoringState
 import com.projectdetox.app.domain.model.MonitoringStatus
 import com.projectdetox.app.domain.model.VideoDetectionState
@@ -53,17 +56,43 @@ class HomeViewModel internal constructor(
                 .flatMapLatest { today ->
                     val weekStart = today.minusDays(HISTORY_DAYS - 1L)
                     val monthStart = today.withDayOfMonth(1)
+                    val streakStart = today.minusDays(STREAK_WINDOW_DAYS - 1L)
                     val historyDates = (HISTORY_DAYS - 1 downTo 0).map {
+                        today.minusDays(it.toLong())
+                    }
+                    val streakDates = (STREAK_WINDOW_DAYS - 1 downTo 0).map {
                         today.minusDays(it.toLong())
                     }
 
                     combine(
-                        repository.observeUsageForDate(today),
-                        repository.observeUsageForRange(weekStart, today),
-                        repository.observeUsageForRange(monthStart, today),
+                        combine(
+                            repository.observeUsageForDate(today),
+                            repository.observeUsageForRange(weekStart, today),
+                            repository.observeUsageForRange(monthStart, today),
+                            repository.observeUsageForRange(streakStart, today),
+                            repository.observeAllTimeTotal(),
+                        ) { todayUsage, weekUsage, monthUsage, streakUsage, allTimeTotal ->
+                            UsageSnapshot(
+                                todayUsage = todayUsage,
+                                weekUsage = weekUsage,
+                                monthUsage = monthUsage,
+                                streakUsage = streakUsage,
+                                allTimeTotal = allTimeTotal,
+                            )
+                        },
                         dailyLimitStore.dailyLimit,
-                    ) { todayUsage, weekUsage, monthUsage, dailyLimit ->
+                    ) { snapshot, dailyLimit ->
+                        val todayUsage = snapshot.todayUsage
                         val totalToday = todayUsage.sumOf { it.videoCount }
+                        val streakTotals = DashboardSummary.dailyTotals(
+                            snapshot.streakUsage,
+                            streakDates,
+                        )
+                        val underLimitStreak = StreakPolicy.underLimitStreak(
+                            dailyTotals = streakTotals,
+                            dailyLimit = dailyLimit,
+                            today = today,
+                        )
                         HomeUiState(
                             totalVideosToday = totalToday,
                             instagramVideosToday = todayUsage
@@ -74,21 +103,30 @@ class HomeViewModel internal constructor(
                             dailyUsage = todayUsage,
                             usageLoading = false,
                             todayBreakdown = DashboardSummary.appBreakdown(todayUsage),
-                            historyDays = DashboardSummary.dailyTotals(weekUsage, historyDates),
+                            historyDays = DashboardSummary.dailyTotals(
+                                snapshot.weekUsage,
+                                historyDates,
+                            ),
                             weekSummary = DashboardSummary.periodSummary(
-                                usage = weekUsage,
+                                usage = snapshot.weekUsage,
                                 startInclusive = weekStart,
                                 endInclusive = today,
                                 dayCount = HISTORY_DAYS,
                             ),
                             monthSummary = DashboardSummary.periodSummary(
-                                usage = monthUsage,
+                                usage = snapshot.monthUsage,
                                 startInclusive = monthStart,
                                 endInclusive = today,
                                 dayCount = today.dayOfMonth,
                             ),
                             dailyLimit = dailyLimit,
                             limitStatus = DailyLimitPolicy.evaluate(totalToday, dailyLimit),
+                            underLimitStreak = underLimitStreak,
+                            totalAllTime = snapshot.allTimeTotal,
+                            achievements = AchievementPolicy.evaluate(
+                                underLimitStreak = underLimitStreak,
+                                totalAllTime = snapshot.allTimeTotal,
+                            ),
                         )
                     }
                 }.collect { newState ->
@@ -113,5 +151,14 @@ class HomeViewModel internal constructor(
 
     private companion object {
         const val HISTORY_DAYS = 7
+        const val STREAK_WINDOW_DAYS = 90
     }
+
+    private data class UsageSnapshot(
+        val todayUsage: List<DailyUsage>,
+        val weekUsage: List<DailyUsage>,
+        val monthUsage: List<DailyUsage>,
+        val streakUsage: List<DailyUsage>,
+        val allTimeTotal: Int,
+    )
 }

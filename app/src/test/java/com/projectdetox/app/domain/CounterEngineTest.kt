@@ -23,6 +23,7 @@ class CounterEngineTest {
             endDate: LocalDate,
         ): Flow<List<DailyUsage>> = flowOf(emptyList())
         override fun observeTotalForDate(date: LocalDate): Flow<Int> = flowOf(0)
+        override fun observeAllTimeTotal(): Flow<Int> = flowOf(0)
         override fun observeTotalForPackage(date: LocalDate, packageName: String): Flow<Int> = flowOf(0)
         override suspend fun getUsageForDate(date: LocalDate): List<DailyUsage> = emptyList()
 

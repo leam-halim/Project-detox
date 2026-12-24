@@ -12,6 +12,8 @@ interface DailyUsageRepository {
 
     fun observeTotalForDate(date: LocalDate): Flow<Int>
 
+    fun observeAllTimeTotal(): Flow<Int>
+
     fun observeTotalForPackage(date: LocalDate, packageName: String): Flow<Int>
 
     suspend fun getUsageForDate(date: LocalDate): List<DailyUsage>

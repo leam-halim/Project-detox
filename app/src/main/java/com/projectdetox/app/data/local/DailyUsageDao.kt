@@ -23,6 +23,9 @@ interface DailyUsageDao {
     @Query("SELECT IFNULL(SUM(video_count), 0) FROM daily_usage WHERE date = :date")
     fun observeTotalForDate(date: String): Flow<Int>
 
+    @Query("SELECT IFNULL(SUM(video_count), 0) FROM daily_usage")
+    fun observeAllTimeTotal(): Flow<Int>
+
     @Query(
         "SELECT IFNULL(SUM(video_count), 0) FROM daily_usage " +
             "WHERE date = :date AND package_name = :packageName",

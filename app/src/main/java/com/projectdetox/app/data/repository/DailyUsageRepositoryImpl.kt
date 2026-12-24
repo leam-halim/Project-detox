@@ -28,6 +28,9 @@ class DailyUsageRepositoryImpl(
     override fun observeTotalForDate(date: LocalDate): Flow<Int> =
         dailyUsageDao.observeTotalForDate(date.toString())
 
+    override fun observeAllTimeTotal(): Flow<Int> =
+        dailyUsageDao.observeAllTimeTotal()
+
     override fun observeTotalForPackage(date: LocalDate, packageName: String): Flow<Int> =
         dailyUsageDao.observeTotalForPackage(date.toString(), packageName)
 

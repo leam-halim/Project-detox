@@ -63,6 +63,18 @@ fun StatisticsScreen(
                 modifier = Modifier.staggeredFadeIn(3),
             )
         }
+        item {
+            StreakSection(
+                streakDays = uiState.underLimitStreak,
+                modifier = Modifier.staggeredFadeIn(4),
+            )
+        }
+        item {
+            AchievementSection(
+                achievements = uiState.achievements,
+                modifier = Modifier.staggeredFadeIn(5),
+            )
+        }
     }
 }
 

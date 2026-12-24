@@ -1,5 +1,6 @@
 package com.projectdetox.app.ui.home
 
+import com.projectdetox.app.domain.Achievement
 import com.projectdetox.app.domain.DailyLimitPolicy
 import com.projectdetox.app.domain.LimitStatus
 import com.projectdetox.app.domain.model.AppUsage
@@ -29,4 +30,7 @@ data class HomeUiState(
     val monthSummary: PeriodSummary = PeriodSummary(total = 0, average = 0.0),
     val dailyLimit: Int = DailyLimitPolicy.DEFAULT_DAILY_LIMIT,
     val limitStatus: LimitStatus = LimitStatus.OK,
+    val underLimitStreak: Int = 0,
+    val totalAllTime: Int = 0,
+    val achievements: List<Achievement> = emptyList(),
 )

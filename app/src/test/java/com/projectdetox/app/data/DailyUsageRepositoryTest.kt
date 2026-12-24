@@ -134,6 +134,24 @@ class DailyUsageRepositoryTest {
     }
 
     @Test
+    fun observeAllTimeTotalMenjumlahSemuaTanggal() = runBlocking {
+        repository.incrementVideoCount(dayOne, instagram)
+        repository.incrementVideoCount(dayOne, instagram)
+        repository.incrementVideoCount(dayTwo, instagram)
+
+        val total = repository.observeAllTimeTotal().first()
+
+        assertEquals(3, total)
+    }
+
+    @Test
+    fun observeAllTimeTotalNolKetikaKosong() = runBlocking {
+        val total = repository.observeAllTimeTotal().first()
+
+        assertEquals(0, total)
+    }
+
+    @Test
     fun duaEventBerurutanTidakKehilanganUpdate() = runBlocking {
         val counter = CounterEngine(repository, isMonitoringActive = { true })
         val timestamp = timestampFor(dayOne)
