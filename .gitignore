@@ -12,3 +12,8 @@ local.properties
 
 # Design/smoke screenshots (lokal, root only)
 /*.png
+
+# Release signing — never commit secrets
+*.jks
+*.keystore
+/keystore.properties

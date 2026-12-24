@@ -1,12 +1,15 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Project Detox — R8 keep rules (AGP 9 optimization DSL)
+# Combined automatically from src/main/keepRules/*.keep
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Room: entities/DAOs used via generated code; keep entity fields for cursor mapping.
+-keep class com.projectdetox.app.data.local.DailyUsageEntity { *; }
+-keep class com.projectdetox.app.data.local.DetoxDatabase { *; }
+-keep class com.projectdetox.app.data.local.DailyUsageDao { *; }
+
+# AccessibilityService is referenced from XML manifest by name.
+-keep class com.projectdetox.app.service.DetoxAccessibilityService { *; }
+
+# DataStore preferences protobuf internals (library ships consumer rules;
+# keep explicit for safety across DataStore upgrades).
+-keep class androidx.datastore.** { *; }
+-dontwarn androidx.datastore.**
