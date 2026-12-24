@@ -1,0 +1,117 @@
+package com.projectdetox.app.ui.home
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.projectdetox.app.data.DataContainer
+import com.projectdetox.app.data.DailyLimitStore
+import com.projectdetox.app.domain.DashboardSummary
+import com.projectdetox.app.domain.DailyLimitPolicy
+import com.projectdetox.app.domain.model.MonitoringState
+import com.projectdetox.app.domain.model.MonitoringStatus
+import com.projectdetox.app.domain.model.VideoDetectionState
+import com.projectdetox.app.domain.repository.DailyUsageRepository
+import com.projectdetox.app.domain.todayFlow
+import com.projectdetox.app.service.InstagramReelsDetector
+import com.projectdetox.app.service.MonitoringStateHolder
+import com.projectdetox.app.service.MonitoringStatusHolder
+import com.projectdetox.app.service.VideoDetectionStateHolder
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModel internal constructor(
+    application: Application,
+    private val repository: DailyUsageRepository,
+    private val dailyLimitStore: DailyLimitStore,
+) : AndroidViewModel(application) {
+
+    constructor(application: Application) : this(
+        application,
+        DataContainer.repository(application),
+        DataContainer.dailyLimitStore(application),
+    )
+
+    private val _uiState = MutableStateFlow(HomeUiState())
+
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    val monitoringStatus: StateFlow<MonitoringStatus> = MonitoringStatusHolder.status
+
+    val monitoringState: StateFlow<MonitoringState> = MonitoringStateHolder.state
+
+    val videoDetectionState: StateFlow<VideoDetectionState> = VideoDetectionStateHolder.state
+
+    init {
+        viewModelScope.launch {
+            todayFlow()
+                .flatMapLatest { today ->
+                    val weekStart = today.minusDays(HISTORY_DAYS - 1L)
+                    val monthStart = today.withDayOfMonth(1)
+                    val historyDates = (HISTORY_DAYS - 1 downTo 0).map {
+                        today.minusDays(it.toLong())
+                    }
+
+                    combine(
+                        repository.observeUsageForDate(today),
+                        repository.observeUsageForRange(weekStart, today),
+                        repository.observeUsageForRange(monthStart, today),
+                        dailyLimitStore.dailyLimit,
+                    ) { todayUsage, weekUsage, monthUsage, dailyLimit ->
+                        val totalToday = todayUsage.sumOf { it.videoCount }
+                        HomeUiState(
+                            totalVideosToday = totalToday,
+                            instagramVideosToday = todayUsage
+                                .filter {
+                                    it.packageName == InstagramReelsDetector.INSTAGRAM_PACKAGE
+                                }
+                                .sumOf { it.videoCount },
+                            dailyUsage = todayUsage,
+                            usageLoading = false,
+                            todayBreakdown = DashboardSummary.appBreakdown(todayUsage),
+                            historyDays = DashboardSummary.dailyTotals(weekUsage, historyDates),
+                            weekSummary = DashboardSummary.periodSummary(
+                                usage = weekUsage,
+                                startInclusive = weekStart,
+                                endInclusive = today,
+                                dayCount = HISTORY_DAYS,
+                            ),
+                            monthSummary = DashboardSummary.periodSummary(
+                                usage = monthUsage,
+                                startInclusive = monthStart,
+                                endInclusive = today,
+                                dayCount = today.dayOfMonth,
+                            ),
+                            dailyLimit = dailyLimit,
+                            limitStatus = DailyLimitPolicy.evaluate(totalToday, dailyLimit),
+                        )
+                    }
+                }.collect { newState ->
+                    _uiState.value = newState
+                }
+        }
+    }
+
+    fun pauseMonitoring() {
+        MonitoringStateHolder.pause()
+    }
+
+    fun resumeMonitoring() {
+        MonitoringStateHolder.resume()
+    }
+
+    fun setDailyLimit(rawLimit: Int) {
+        viewModelScope.launch {
+            dailyLimitStore.setDailyLimit(rawLimit)
+        }
+    }
+
+    private companion object {
+        const val HISTORY_DAYS = 7
+    }
+}
