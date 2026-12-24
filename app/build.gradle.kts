@@ -44,10 +44,11 @@ android {
         release {
             optimization {
                 enable = true
+                // Only shrink app + androidx. Kotlin/kotlinx stdlib must stay
+                // unoptimized — obfuscating kotlin.sequences breaks package-private
+                // inheritance (IllegalAccessError on device).
                 packageScope = setOf(
                     "androidx.**",
-                    "kotlin.**",
-                    "kotlinx.**",
                     "com.projectdetox.**",
                 )
             }

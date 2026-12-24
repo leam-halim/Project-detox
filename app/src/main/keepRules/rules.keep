@@ -13,3 +13,9 @@
 # keep explicit for safety across DataStore upgrades).
 -keep class androidx.datastore.** { *; }
 -dontwarn androidx.datastore.**
+
+# Kotlin stdlib sequences — package-private types break if repackaged by R8.
+-keep class kotlin.sequences.** { *; }
+-keep class kotlin.collections.** { *; }
+-dontwarn kotlin.**
+-dontwarn kotlinx.**
