@@ -23,6 +23,7 @@ class VideoDetectionEngine(
         val toIndex: Int,
         val itemCount: Int,
         val sourceClass: String?,
+        val scrollY: Int = 0,
     )
 
     private enum class ChangeCause { PAGE, MONITORING }
@@ -42,6 +43,8 @@ class VideoDetectionEngine(
     private var lastIndex: Int? = null
     private var lastPageExitAt: Long? = null
     private var activePackage: String = targetPackage
+    private var lastScrollY: Int? = null
+    private var lastScrollCountedAt: Long = 0L
 
     fun onMonitoringStateChanged(state: MonitoringState, now: Long): VideoDetectionState {
         if (state == monitoringState) return currentState()
@@ -63,6 +66,8 @@ class VideoDetectionEngine(
             watching = false
             lastIndex = null
             lastPageExitAt = null
+            lastScrollY = null
+            lastScrollCountedAt = 0L
         }
         activePackage = resolvedPackage
         pageStatus = status
@@ -86,21 +91,26 @@ class VideoDetectionEngine(
 
         val current = if (signal.toIndex >= 0) signal.toIndex else signal.fromIndex
         if (current < 0 || signal.itemCount <= 0 || current >= signal.itemCount) {
-            status = VideoDetectionStatus.DETECTION_UNCERTAIN
-            reason = "invalid_item_index"
-            return currentState()
+            if (signal.scrollY == 0) {
+                status = VideoDetectionStatus.DETECTION_UNCERTAIN
+                reason = "invalid_item_index"
+                return currentState()
+            }
+            return handleIndexlessScroll(signal)
         }
 
         val last = lastIndex
         when {
             last == null -> {
                 lastIndex = current
+                lastScrollY = signal.scrollY
                 status = VideoDetectionStatus.WATCHING
                 reason = "adopted_index_$current"
             }
 
             current > last -> {
                 lastIndex = current
+                lastScrollY = signal.scrollY
                 if (isLimitBlocked()) {
                     status = VideoDetectionStatus.WATCHING
                     reason = "count_blocked_limit_reached"
@@ -109,25 +119,67 @@ class VideoDetectionEngine(
                 sessionCount += 1
                 status = VideoDetectionStatus.VIDEO_CHANGED
                 reason = "video_changed_${last}_to_$current"
+                lastScrollCountedAt = clock()
                 emitVideoCounted()
             }
 
             current == last -> {
+                lastScrollY = signal.scrollY
                 status = VideoDetectionStatus.WATCHING
                 reason = "duplicate_scroll_ignored"
             }
 
             last - current > maxRewindSteps -> {
                 lastIndex = current
+                lastScrollY = signal.scrollY
                 status = VideoDetectionStatus.WATCHING
                 reason = "index_reset_to_$current"
             }
 
             else -> {
+                lastScrollY = signal.scrollY
                 status = VideoDetectionStatus.WATCHING
                 reason = "rewatch_no_count"
             }
         }
+        return currentState()
+    }
+
+    /**
+     * Some short-video surfaces (e.g. TikTok) report scroll without item indices.
+     * Count only a large vertical advance after a cooldown — never a bare scroll event.
+     */
+    private fun handleIndexlessScroll(signal: ScrollSignal): VideoDetectionState {
+        val previousScrollY = lastScrollY
+        lastScrollY = signal.scrollY
+        if (previousScrollY == null) {
+            status = VideoDetectionStatus.WATCHING
+            reason = "adopted_scroll_y_${signal.scrollY}"
+            return currentState()
+        }
+        val delta = signal.scrollY - previousScrollY
+        if (delta < MIN_SCROLLY_ADVANCE_PX) {
+            status = VideoDetectionStatus.WATCHING
+            reason = "scroll_y_not_advancing"
+            return currentState()
+        }
+        val now = clock()
+        if (now - lastScrollCountedAt < SCROLLY_COUNT_COOLDOWN_MS) {
+            status = VideoDetectionStatus.WATCHING
+            reason = "scroll_y_cooldown"
+            return currentState()
+        }
+        if (isLimitBlocked()) {
+            status = VideoDetectionStatus.WATCHING
+            reason = "count_blocked_limit_reached"
+            return currentState()
+        }
+        lastIndex = null
+        sessionCount += 1
+        status = VideoDetectionStatus.VIDEO_CHANGED
+        reason = "scroll_y_advanced_${previousScrollY}_to_${signal.scrollY}"
+        lastScrollCountedAt = now
+        emitVideoCounted()
         return currentState()
     }
 
@@ -138,6 +190,8 @@ class VideoDetectionEngine(
         when {
             shouldWatch && !watching -> {
                 watching = true
+                lastScrollY = null
+                lastScrollCountedAt = 0L
                 if (cause == ChangeCause.PAGE) {
                     val exitAt = lastPageExitAt
                     val quickReentry = exitAt != null && now - exitAt <= reentryDebounceMs
@@ -150,6 +204,7 @@ class VideoDetectionEngine(
                         lastIndex = null
                         sessionCount += 1
                         reason = "first_video_on_reels_entry"
+                        lastScrollCountedAt = now
                         emitVideoCounted()
                     }
                     lastPageExitAt = null
@@ -161,6 +216,7 @@ class VideoDetectionEngine(
 
             !shouldWatch && watching -> {
                 watching = false
+                lastScrollY = null
                 if (cause == ChangeCause.PAGE) {
                     lastPageExitAt = now
                     reason = "left_reels"
@@ -194,5 +250,7 @@ class VideoDetectionEngine(
         const val RECYCLER_CLASS_MARKER = "RecyclerView"
         const val DEFAULT_REENTRY_DEBOUNCE_MS = 3_000L
         const val DEFAULT_MAX_REWIND_STEPS = 3
+        const val MIN_SCROLLY_ADVANCE_PX = 400
+        const val SCROLLY_COUNT_COOLDOWN_MS = 700L
     }
 }

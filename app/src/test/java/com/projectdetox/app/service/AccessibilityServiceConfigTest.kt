@@ -66,7 +66,7 @@ class AccessibilityServiceConfigTest {
         val config = readConfig()
 
         assertEquals(
-            "com.instagram.android,com.google.android.youtube,com.facebook.katana,com.zhiliaoapp.musically",
+            "com.instagram.android,com.google.android.youtube,com.facebook.katana,com.zhiliaoapp.musically,com.ss.android.ugc.trill",
             config.packageNames,
         )
         assertEquals("true", config.canRetrieve)
@@ -108,6 +108,7 @@ class AccessibilityServiceConfigTest {
                 "com.google.android.youtube",
                 "com.facebook.katana",
                 "com.zhiliaoapp.musically",
+                "com.ss.android.ugc.trill",
             ),
             packages,
         )

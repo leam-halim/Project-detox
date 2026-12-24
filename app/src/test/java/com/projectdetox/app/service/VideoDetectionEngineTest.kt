@@ -18,7 +18,7 @@ class VideoDetectionEngineTest {
 
     @Before
     fun setUp() {
-        engine = VideoDetectionEngine()
+        engine = VideoDetectionEngine(clock = { now })
         engine.onVideoCounted = { event -> countedEvents.add(event) }
         engine.onMonitoringStateChanged(MonitoringState.ACTIVE, now)
     }
@@ -335,7 +335,7 @@ class VideoDetectionEngineTest {
     @Test
     fun limitBlockedTidakMenghitungVideoBaru() {
         var blocked = true
-        engine = VideoDetectionEngine(isLimitBlocked = { blocked })
+        engine = VideoDetectionEngine(isLimitBlocked = { blocked }, clock = { now })
         engine.onVideoCounted = { event -> countedEvents.add(event) }
         engine.onMonitoringStateChanged(MonitoringState.ACTIVE, now)
 
@@ -355,7 +355,7 @@ class VideoDetectionEngineTest {
     @Test
     fun limitUnblockedKembaliMenghitung() {
         var blocked = true
-        engine = VideoDetectionEngine(isLimitBlocked = { blocked })
+        engine = VideoDetectionEngine(isLimitBlocked = { blocked }, clock = { now })
         engine.onVideoCounted = { event -> countedEvents.add(event) }
         engine.onMonitoringStateChanged(MonitoringState.ACTIVE, now)
 
@@ -377,6 +377,7 @@ class VideoDetectionEngineTest {
                 InstagramReelsDetector.INSTAGRAM_PACKAGE,
                 "com.google.android.youtube",
             ),
+            clock = { now },
         )
         engine.onVideoCounted = { event -> countedEvents.add(event) }
         engine.onMonitoringStateChanged(MonitoringState.ACTIVE, now)
@@ -408,6 +409,7 @@ class VideoDetectionEngineTest {
                 InstagramReelsDetector.INSTAGRAM_PACKAGE,
                 "com.google.android.youtube",
             ),
+            clock = { now },
         )
         engine.onVideoCounted = { event -> countedEvents.add(event) }
         engine.onMonitoringStateChanged(MonitoringState.ACTIVE, now)
@@ -459,5 +461,119 @@ class VideoDetectionEngineTest {
         assertEquals(before + 1, state.sessionCount)
         assertEquals(VideoDetectionStatus.VIDEO_CHANGED, state.status)
         assertEquals(1, countedEvents.size)
+    }
+
+    @Test
+    fun indexlessScrollWithoutAdvanceDoesNotCount() {
+        enterReels()
+        val before = engine.sessionCount
+
+        val adopt = engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "androidx.viewpager.widget.ViewPager",
+                scrollY = 100,
+            ),
+        )
+        assertEquals(before, adopt.sessionCount)
+        assertEquals(VideoDetectionStatus.WATCHING, adopt.status)
+
+        val small = engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "androidx.viewpager.widget.ViewPager",
+                scrollY = 150,
+            ),
+        )
+        assertEquals(before, small.sessionCount)
+        assertEquals(VideoDetectionStatus.WATCHING, small.status)
+    }
+
+    @Test
+    fun indexlessScrollAdvanceCountsAfterCooldown() {
+        enterReels()
+        now += VideoDetectionEngine.SCROLLY_COUNT_COOLDOWN_MS + 1
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "androidx.viewpager.widget.ViewPager",
+                scrollY = 100,
+            ),
+        )
+        val before = engine.sessionCount
+        countedEvents.clear()
+
+        val state = engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "androidx.viewpager.widget.ViewPager",
+                scrollY = 800,
+            ),
+        )
+
+        assertEquals(before + 1, state.sessionCount)
+        assertEquals(VideoDetectionStatus.VIDEO_CHANGED, state.status)
+        assertEquals(1, countedEvents.size)
+        assertTrue(state.reason.orEmpty().startsWith("scroll_y_advanced_"))
+    }
+
+    @Test
+    fun indexlessScrollCooldownSuppressesDoubleCount() {
+        enterReels()
+        now += VideoDetectionEngine.SCROLLY_COUNT_COOLDOWN_MS + 1
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "androidx.viewpager.widget.ViewPager",
+                scrollY = 100,
+            ),
+        )
+        engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "androidx.viewpager.widget.ViewPager",
+                scrollY = 900,
+            ),
+        )
+        val afterFirst = engine.sessionCount
+        assertEquals(2, afterFirst)
+        countedEvents.clear()
+
+        val state = engine.onScrollEvent(
+            VideoDetectionEngine.ScrollSignal(
+                fromIndex = -1,
+                toIndex = -1,
+                itemCount = -1,
+                sourceClass = "androidx.viewpager.widget.ViewPager",
+                scrollY = 1800,
+            ),
+        )
+
+        assertEquals(afterFirst, state.sessionCount)
+        assertTrue(countedEvents.isEmpty())
+        assertEquals("scroll_y_cooldown", state.reason)
+    }
+
+    @Test
+    fun invalidIndexWithZeroScrollYStillUncertain() {
+        enterReels()
+        val before = engine.sessionCount
+
+        val state = scroll(fromIndex = -1, toIndex = -1, itemCount = 0)
+
+        assertEquals(VideoDetectionStatus.DETECTION_UNCERTAIN, state.status)
+        assertEquals(before, state.sessionCount)
     }
 }

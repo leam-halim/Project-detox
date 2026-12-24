@@ -35,7 +35,7 @@ Empat aplikasi dipantau dengan detektor terpisah:
 1. Instagram — Reels
 2. YouTube — Shorts
 3. Facebook — Reels
-4. TikTok — For You / video pendek
+4. TikTok — For You / video pendek (`musically` + global `trill`)
 
 Feed biasa tidak dihitung. Hanya perpindahan ke video baru yang menambah count. Jika deteksi tidak pasti, hitungan tidak ditambah.
 
@@ -77,7 +77,7 @@ Accessibility Event
 - Tidak ada backend, tidak ada jaringan.
 - Tidak menyimpan pesan, komentar, caption, atau data pribadi.
 - Hanya metadata struktur UI (view ID, class name) untuk mendeteksi halaman video pendek.
-- Event hanya diproses untuk package target (`packageNames` di accessibility config): Instagram, YouTube, Facebook, TikTok.
+- Event hanya diproses untuk package target (`packageNames` di accessibility config): Instagram, YouTube, Facebook, TikTok (musically + trill).
 
 ## Build & Test
 
@@ -86,7 +86,7 @@ Accessibility Event
 ./gradlew :app:assembleDebug
 ```
 
-Unit test: **213 tests, 0 failures** (detectors, engine, counter, DB, limit, block, policy, survival).
+Unit test: **220 tests, 0 failures** (detectors, engine, counter, DB, limit, block, policy, survival).
 
 ## Lisensi
 

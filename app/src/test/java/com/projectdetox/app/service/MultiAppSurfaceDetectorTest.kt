@@ -12,13 +12,14 @@ class MultiAppSurfaceDetectorTest {
     private val detector = MultiAppSurfaceDetector()
 
     @Test
-    fun `covers all four target packages`() {
+    fun `covers all target packages including tiktok global`() {
         assertEquals(
             setOf(
                 "com.instagram.android",
                 "com.google.android.youtube",
                 "com.facebook.katana",
                 "com.zhiliaoapp.musically",
+                "com.ss.android.ugc.trill",
             ),
             detector.targetPackages,
         )
@@ -26,6 +27,7 @@ class MultiAppSurfaceDetectorTest {
         assertTrue(detector.isTargetPackage("com.google.android.youtube"))
         assertTrue(detector.isTargetPackage("com.facebook.katana"))
         assertTrue(detector.isTargetPackage("com.zhiliaoapp.musically"))
+        assertTrue(detector.isTargetPackage("com.ss.android.ugc.trill"))
         assertFalse(detector.isTargetPackage("com.whatsapp"))
         assertFalse(detector.isTargetPackage(null))
     }
@@ -60,6 +62,21 @@ class MultiAppSurfaceDetectorTest {
             "com.zhiliaoapp.musically",
             detector.detectorFor("com.zhiliaoapp.musically")?.targetPackage,
         )
+        assertEquals(
+            "com.ss.android.ugc.trill",
+            detector.detectorFor("com.ss.android.ugc.trill")?.targetPackage,
+        )
+    }
+
+    @Test
+    fun `tiktok global surface detected through registry`() {
+        val status = detector.detect(
+            foregroundPackage = "com.ss.android.ugc.trill",
+            hasWindowContent = true,
+            observedViewIds = setOf("com.ss.android.ugc.trill:id/aweme_player"),
+        )
+
+        assertEquals(MonitoringStatus.REELS_DETECTED, status)
     }
 
     @Test

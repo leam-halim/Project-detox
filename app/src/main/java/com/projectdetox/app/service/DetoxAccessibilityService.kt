@@ -140,6 +140,7 @@ class DetoxAccessibilityService : AccessibilityService() {
                         toIndex = event.toIndex,
                         itemCount = event.itemCount,
                         sourceClass = event.source?.className?.toString(),
+                        scrollY = event.scrollY,
                     )
                     AppLog.i(
                         TAG,

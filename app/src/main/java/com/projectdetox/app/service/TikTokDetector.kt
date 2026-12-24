@@ -3,17 +3,32 @@ package com.projectdetox.app.service
 import com.projectdetox.app.domain.model.MonitoringStatus
 
 /**
- * TikTok surface detector. TikTok resource IDs are often obfuscated, so this
- * only returns REELS_DETECTED on explicit short-video surface markers.
+ * TikTok surface detector for one package (musically or global trill).
+ * TikTok resource IDs are often obfuscated, so this only returns
+ * REELS_DETECTED on explicit short-video surface markers.
  * Uncertain windows stay PAGE_UNKNOWN and are never counted.
  */
 class TikTokDetector(
+    private val tiktokPackage: String = TIKTOK_PACKAGE,
     private val surfaceViewIdPatterns: List<String> = DEFAULT_SURFACE_VIEW_ID_PATTERNS,
     private val excludedViewIdPatterns: List<String> = DEFAULT_EXCLUDED_VIEW_ID_PATTERNS,
-    private val surfaceTabViewIds: Set<String> = DEFAULT_SURFACE_TAB_VIEW_IDS,
 ) : VideoSurfaceDetector {
 
-    override val targetPackage: String = TIKTOK_PACKAGE
+    override val targetPackage: String = tiktokPackage
+
+    private val surfaceTabViewIds: Set<String> = setOf(
+        "$tiktokPackage:id/tab_foryou",
+        "$tiktokPackage:id/foryou_tab",
+        "$tiktokPackage:id/for_you_tab",
+    )
+
+    private val tabExcludePatterns: List<String> = listOf(
+        "tab_foryou",
+        "foryou_tab",
+        "for_you_tab",
+        "profile_tab",
+        "inbox_tab",
+    )
 
     override fun detect(
         foregroundPackage: String?,
@@ -21,7 +36,7 @@ class TikTokDetector(
         observedViewIds: Set<String>,
         selectedTabIds: Set<String>,
     ): MonitoringStatus = when {
-        foregroundPackage != TIKTOK_PACKAGE -> MonitoringStatus.APP_NOT_ACTIVE
+        foregroundPackage != tiktokPackage -> MonitoringStatus.APP_NOT_ACTIVE
         !hasWindowContent || observedViewIds.isEmpty() -> MonitoringStatus.PAGE_UNKNOWN
         selectedTabIds.isNotEmpty() ->
             if (selectedTabIds.any { it in surfaceTabViewIds }) {
@@ -38,17 +53,12 @@ class TikTokDetector(
         observedViewIds
             .filter { id -> surfaceViewIdPatterns.any { id.contains(it) } }
             .filter { id -> excludedViewIdPatterns.none { id.contains(it) } }
+            .filter { id -> tabExcludePatterns.none { id.contains(it) } }
             .sorted()
 
     companion object {
         const val TIKTOK_PACKAGE = "com.zhiliaoapp.musically"
         const val TIKTOK_GLOBAL_PACKAGE = "com.ss.android.ugc.trill"
-
-        private val DEFAULT_SURFACE_TAB_VIEW_IDS = setOf(
-            "$TIKTOK_PACKAGE:id/tab_foryou",
-            "$TIKTOK_PACKAGE:id/foryou_tab",
-            "$TIKTOK_PACKAGE:id/for_you_tab",
-        )
 
         private val DEFAULT_SURFACE_VIEW_ID_PATTERNS = listOf(
             "aweme_player",
@@ -58,12 +68,12 @@ class TikTokDetector(
             "for_you_container",
             "short_video_player",
             "player_view",
+            "video_seek_bar",
+            "video_container_area",
+            "video_visible_area",
         )
 
         private val DEFAULT_EXCLUDED_VIEW_ID_PATTERNS = listOf(
-            "tab_foryou",
-            "foryou_tab",
-            "for_you_tab",
             "profile_tab",
             "inbox_tab",
         )

@@ -11,7 +11,8 @@ class MultiAppSurfaceDetector(
         InstagramReelsDetectorAdapter(),
         YouTubeShortsDetector(),
         FacebookReelsDetector(),
-        TikTokDetector(),
+        TikTokDetector(TikTokDetector.TIKTOK_PACKAGE),
+        TikTokDetector(TikTokDetector.TIKTOK_GLOBAL_PACKAGE),
     ),
 ) {
     private val byPackage: Map<String, VideoSurfaceDetector> =
