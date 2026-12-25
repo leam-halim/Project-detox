@@ -31,27 +31,25 @@ class DetoxDatabaseMigrationTest {
     @Test
     @Throws(IOException::class)
     fun migrate1To2KeepsUsageAndCreatesOverrideRequest() {
-        helper.createDatabase(TEST_DB, 1).apply {
-            execSQL(
+        helper.createDatabase(TEST_DB, 1).use { db ->
+            db.execSQL(
                 "INSERT INTO daily_usage (date, package_name, video_count) " +
                     "VALUES ('2026-01-01', 'com.instagram.android', 5)",
             )
-            close()
         }
 
         helper.runMigrationsAndValidate(TEST_DB, 2, true, DetoxDatabase.MIGRATION_1_2)
-
-        helper.openDatabase(TEST_DB).use { db ->
-            db.query("SELECT video_count FROM daily_usage WHERE date = '2026-01-01'").use {
-                cursor ->
-                assertTrue(cursor.moveToFirst())
-                assertEquals(5, cursor.getInt(0))
+            .use { db ->
+                db.query("SELECT video_count FROM daily_usage WHERE date = '2026-01-01'")
+                    .use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals(5, cursor.getInt(0))
+                    }
+                db.query("SELECT COUNT(*) FROM override_request").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(0, cursor.getInt(0))
+                }
             }
-            db.query("SELECT COUNT(*) FROM override_request").use { cursor ->
-                assertTrue(cursor.moveToFirst())
-                assertEquals(0, cursor.getInt(0))
-            }
-        }
     }
 
     @Test
@@ -60,16 +58,15 @@ class DetoxDatabaseMigrationTest {
         helper.createDatabase(TEST_DB, 1).close()
 
         helper.runMigrationsAndValidate(TEST_DB, 2, true, DetoxDatabase.MIGRATION_1_2)
-
-        helper.openDatabase(TEST_DB).use { db ->
-            db.execSQL(
-                "INSERT INTO override_request (date, urgency, reason, created_at) " +
-                    "VALUES ('2026-01-01', 'HIGH', 'kerja', 1767225600000)",
-            )
-            db.query("SELECT reason FROM override_request").use { cursor ->
-                assertTrue(cursor.moveToFirst())
-                assertEquals("kerja", cursor.getString(0))
+            .use { db ->
+                db.execSQL(
+                    "INSERT INTO override_request (date, urgency, reason, created_at) " +
+                        "VALUES ('2026-01-01', 'HIGH', 'kerja', 1767225600000)",
+                )
+                db.query("SELECT reason FROM override_request").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("kerja", cursor.getString(0))
+                }
             }
-        }
     }
 }
