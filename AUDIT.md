@@ -402,7 +402,7 @@ Batch 0 (data jujur: date, pause, crash)
 | Merge `dev/next-update` → `main` | ✅ | fast-forward `5139f42..3eca58f`, ter-push ke origin |
 | Room migration foundation | ✅ | `exportSchema=true`, KSP `room.schemaLocation` → `app/schemas/.../1.json`, assets utk androidTest, `DetoxDatabaseMigrationTest` scaffolding (`room-testing`) |
 | Unit test pause/resume via ViewModel | ✅ | `HomeViewModelTest` +3 test (pause, resume, reconnect-persist) — total **229 tests, 0 failures** |
-| Uji fisik app bank | ⚠️ belum | exclude list sudah ada; checklist uji disiapkan |
+| Uji fisik app bank | ✅ | TECNO CM5, 2026-12-25: DANA (`id.dana`), Jago, BNI Wondr, GoPay — tanpa warning a11y, tanpa overlay Detox, service `Crashed services: {}`. Jago screencap hitam = FLAG_SECURE app. Catatan: `EXCLUDED_PACKAGES` memuat `com.dana`/`com.gojek.app` (nama package basi) — tidak berpengaruh karena `packageNames` filter sudah batasi ke 5 package target |
 | Keputusan produk §7 | ✅ | lihat §10 |
 
 **Unit test:** 229 tests, 0 failures.
