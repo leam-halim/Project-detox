@@ -1,7 +1,6 @@
 package com.projectdetox.app.domain
 
 import java.time.LocalDate
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,10 +10,27 @@ class BlockPolicyTest {
     private val day = LocalDate.of(2026, 12, 1)
 
     @Test
-    fun shouldBlockCountOnlyWhenLimitReached() {
-        assertFalse(BlockPolicy.shouldBlockCount(LimitStatus.OK))
-        assertFalse(BlockPolicy.shouldBlockCount(LimitStatus.NEAR_LIMIT))
-        assertTrue(BlockPolicy.shouldBlockCount(LimitStatus.LIMIT_REACHED))
+    fun shouldBlockCountOnlyWhenLimitReachedWithoutOverride() {
+        assertFalse(BlockPolicy.shouldBlockCount(LimitStatus.OK, null, day))
+        assertFalse(BlockPolicy.shouldBlockCount(LimitStatus.NEAR_LIMIT, null, day))
+        assertTrue(BlockPolicy.shouldBlockCount(LimitStatus.LIMIT_REACHED, null, day))
+    }
+
+    @Test
+    fun shouldBlockCountFalseWhenOverrideGrantedToday() {
+        assertFalse(BlockPolicy.shouldBlockCount(LimitStatus.LIMIT_REACHED, day, day))
+    }
+
+    @Test
+    fun shouldBlockCountTrueWhenOverrideIsFromYesterday() {
+        assertTrue(
+            BlockPolicy.shouldBlockCount(LimitStatus.LIMIT_REACHED, day.minusDays(1), day),
+        )
+    }
+
+    @Test
+    fun shouldBlockCountFalseWhenLimitRaisedAfterOverride() {
+        assertFalse(BlockPolicy.shouldBlockCount(LimitStatus.OK, day, day))
     }
 
     @Test
@@ -23,7 +39,7 @@ class BlockPolicyTest {
             limitStatus = LimitStatus.LIMIT_REACHED,
             monitoringActive = true,
             reelsDetected = true,
-            dismissedDate = null,
+            overrideDate = null,
             today = day,
             lastTargetActivityAtMs = 1_000L,
             nowMs = 1_500L,
@@ -38,7 +54,7 @@ class BlockPolicyTest {
                 limitStatus = LimitStatus.NEAR_LIMIT,
                 monitoringActive = true,
                 reelsDetected = true,
-                dismissedDate = null,
+                overrideDate = null,
                 today = day,
                 lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
@@ -53,7 +69,7 @@ class BlockPolicyTest {
                 limitStatus = LimitStatus.LIMIT_REACHED,
                 monitoringActive = true,
                 reelsDetected = false,
-                dismissedDate = null,
+                overrideDate = null,
                 today = day,
                 lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
@@ -68,7 +84,7 @@ class BlockPolicyTest {
                 limitStatus = LimitStatus.LIMIT_REACHED,
                 monitoringActive = false,
                 reelsDetected = true,
-                dismissedDate = null,
+                overrideDate = null,
                 today = day,
                 lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
@@ -77,13 +93,13 @@ class BlockPolicyTest {
     }
 
     @Test
-    fun overlayHiddenWhenDismissedToday() {
+    fun overlayHiddenWhenOverrideGrantedToday() {
         assertFalse(
             BlockPolicy.shouldShowOverlay(
                 limitStatus = LimitStatus.LIMIT_REACHED,
                 monitoringActive = true,
                 reelsDetected = true,
-                dismissedDate = day,
+                overrideDate = day,
                 today = day,
                 lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
@@ -98,7 +114,7 @@ class BlockPolicyTest {
                 limitStatus = LimitStatus.LIMIT_REACHED,
                 monitoringActive = true,
                 reelsDetected = true,
-                dismissedDate = day.minusDays(1),
+                overrideDate = day.minusDays(1),
                 today = day,
                 lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_500L,
@@ -107,13 +123,13 @@ class BlockPolicyTest {
     }
 
     @Test
-    fun overlayHiddenWhenIgActivityStale() {
+    fun overlayHiddenWhenTargetActivityStale() {
         assertFalse(
             BlockPolicy.shouldShowOverlay(
                 limitStatus = LimitStatus.LIMIT_REACHED,
                 monitoringActive = true,
                 reelsDetected = true,
-                dismissedDate = null,
+                overrideDate = null,
                 today = day,
                 lastTargetActivityAtMs = 1_000L,
                 nowMs = 1_000L + BlockPolicy.DEFAULT_MAX_STALENESS_MS + 1,
@@ -122,36 +138,17 @@ class BlockPolicyTest {
     }
 
     @Test
-    fun overlayHiddenWhenNoIgActivityYet() {
+    fun overlayHiddenWhenNoTargetActivityYet() {
         assertFalse(
             BlockPolicy.shouldShowOverlay(
                 limitStatus = LimitStatus.LIMIT_REACHED,
                 monitoringActive = true,
                 reelsDetected = true,
-                dismissedDate = null,
+                overrideDate = null,
                 today = day,
                 lastTargetActivityAtMs = 0L,
                 nowMs = 5_000L,
             ),
         )
-    }
-
-    @Test
-    fun challengeIsDeterministicPerDate() {
-        val a = BlockPolicy.challengeFor(day)
-        val b = BlockPolicy.challengeFor(day)
-        assertEquals(a, b)
-        assertEquals(a.answer, a.prompt.split(" + ").sumOf { it.toInt() })
-    }
-
-    @Test
-    fun challengeAnswerValidation() {
-        val challenge = BlockPolicy.challengeFor(day)
-        assertTrue(BlockPolicy.isChallengeCorrect(challenge.answer.toString(), challenge.answer))
-        assertTrue(BlockPolicy.isChallengeCorrect("  ${challenge.answer} ", challenge.answer))
-        assertFalse(BlockPolicy.isChallengeCorrect((challenge.answer + 1).toString(), challenge.answer))
-        assertFalse(BlockPolicy.isChallengeCorrect(null, challenge.answer))
-        assertFalse(BlockPolicy.isChallengeCorrect("abc", challenge.answer))
-        assertFalse(BlockPolicy.isChallengeCorrect("", challenge.answer))
     }
 }

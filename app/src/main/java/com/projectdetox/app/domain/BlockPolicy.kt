@@ -10,54 +10,37 @@ object BlockPolicy {
     /** Hide block overlay if a monitored target produced no activity for this long. */
     const val DEFAULT_MAX_STALENESS_MS = 3_000L
 
-    /** True when new video counts must be rejected (limit reached, any dismiss state). */
-    fun shouldBlockCount(limitStatus: LimitStatus): Boolean =
-        limitStatus == LimitStatus.LIMIT_REACHED
+    /**
+     * True when new video counts must be rejected: limit reached and no
+     * override was granted for [today]. Raising the limit clears the state
+     * on its own because the status is no longer LIMIT_REACHED.
+     */
+    fun shouldBlockCount(
+        limitStatus: LimitStatus,
+        overrideDate: LocalDate?,
+        today: LocalDate,
+    ): Boolean =
+        limitStatus == LimitStatus.LIMIT_REACHED && overrideDate != today
 
     /**
      * Full-screen block overlay shows only on a short-video surface while ACTIVE,
-     * limit reached, not already dismissed for [today], and target activity is fresh.
+     * limit reached, no override for [today], and target activity is fresh.
      */
     fun shouldShowOverlay(
         limitStatus: LimitStatus,
         monitoringActive: Boolean,
         reelsDetected: Boolean,
-        dismissedDate: LocalDate?,
+        overrideDate: LocalDate?,
         today: LocalDate,
         lastTargetActivityAtMs: Long,
         nowMs: Long,
         maxStalenessMs: Long = DEFAULT_MAX_STALENESS_MS,
     ): Boolean {
-        if (!shouldBlockCount(limitStatus)) return false
+        if (!shouldBlockCount(limitStatus, overrideDate, today)) return false
         if (!monitoringActive) return false
         if (!reelsDetected) return false
-        if (dismissedDate == today) return false
         if (lastTargetActivityAtMs <= 0L) return false
         val age = nowMs - lastTargetActivityAtMs
         return age in 0..maxStalenessMs
     }
-
-    /**
-     * Deterministic math challenge for the exit button (same prompt per date).
-     * Returns prompt text and the expected answer.
-     */
-    fun challengeFor(date: LocalDate): Challenge {
-        val day = date.dayOfMonth
-        val left = (day % 7) + 3
-        val right = ((day * 3) % 5) + 2
-        return Challenge(
-            prompt = "$left + $right",
-            answer = left + right,
-        )
-    }
-
-    fun isChallengeCorrect(rawInput: String?, expectedAnswer: Int): Boolean {
-        val parsed = rawInput?.trim()?.toIntOrNull() ?: return false
-        return parsed == expectedAnswer
-    }
-
-    data class Challenge(
-        val prompt: String,
-        val answer: Int,
-    )
 }

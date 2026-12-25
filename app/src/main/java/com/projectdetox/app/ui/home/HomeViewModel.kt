@@ -12,19 +12,26 @@ import com.projectdetox.app.domain.StreakPolicy
 import com.projectdetox.app.domain.model.DailyUsage
 import com.projectdetox.app.domain.model.MonitoringState
 import com.projectdetox.app.domain.model.MonitoringStatus
+import com.projectdetox.app.domain.model.OverrideRequest
+import com.projectdetox.app.domain.model.OverrideUrgency
 import com.projectdetox.app.domain.model.VideoDetectionState
 import com.projectdetox.app.domain.repository.DailyUsageRepository
+import com.projectdetox.app.domain.repository.OverrideRequestRepository
 import com.projectdetox.app.domain.todayFlow
 import com.projectdetox.app.service.InstagramReelsDetector
+import com.projectdetox.app.service.LimitBlockHolder
 import com.projectdetox.app.service.MonitoringStateHolder
 import com.projectdetox.app.service.MonitoringStatusHolder
 import com.projectdetox.app.service.VideoDetectionStateHolder
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,12 +39,14 @@ class HomeViewModel internal constructor(
     application: Application,
     private val repository: DailyUsageRepository,
     private val dailyLimitStore: DailyLimitStore,
+    private val overrideRequestRepository: OverrideRequestRepository,
 ) : AndroidViewModel(application) {
 
     constructor(application: Application) : this(
         application,
         DataContainer.repository(application),
         DataContainer.dailyLimitStore(application),
+        DataContainer.overrideRequestRepository(application),
     )
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -49,6 +58,10 @@ class HomeViewModel internal constructor(
     val monitoringState: StateFlow<MonitoringState> = MonitoringStateHolder.state
 
     val videoDetectionState: StateFlow<VideoDetectionState> = VideoDetectionStateHolder.state
+
+    val overrideHistory: StateFlow<List<OverrideRequest>> =
+        overrideRequestRepository.observeHistory()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
         viewModelScope.launch {
@@ -81,7 +94,8 @@ class HomeViewModel internal constructor(
                             )
                         },
                         dailyLimitStore.dailyLimit,
-                    ) { snapshot, dailyLimit ->
+                        LimitBlockHolder.overrideDate,
+                    ) { snapshot, dailyLimit, overrideDate ->
                         val todayUsage = snapshot.todayUsage
                         val totalToday = todayUsage.sumOf { it.videoCount }
                         val streakTotals = DashboardSummary.dailyTotals(
@@ -121,6 +135,7 @@ class HomeViewModel internal constructor(
                             ),
                             dailyLimit = dailyLimit,
                             limitStatus = DailyLimitPolicy.evaluate(totalToday, dailyLimit),
+                            overrideActiveToday = overrideDate == today,
                             underLimitStreak = underLimitStreak,
                             totalAllTime = snapshot.allTimeTotal,
                             achievements = AchievementPolicy.evaluate(
@@ -146,6 +161,15 @@ class HomeViewModel internal constructor(
     fun setDailyLimit(rawLimit: Int) {
         viewModelScope.launch {
             dailyLimitStore.setDailyLimit(rawLimit)
+        }
+    }
+
+    /** Persist the reason and unblock counting for the rest of today. */
+    fun submitOverride(urgency: OverrideUrgency, reason: String) {
+        viewModelScope.launch {
+            val today = LocalDate.now()
+            overrideRequestRepository.submit(date = today, urgency = urgency, reason = reason)
+            LimitBlockHolder.grantOverride(today)
         }
     }
 

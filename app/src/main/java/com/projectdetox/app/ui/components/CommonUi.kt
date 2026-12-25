@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.projectdetox.app.ui.theme.Dimens
 
@@ -58,8 +60,14 @@ fun StatusValueRow(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+        ) {
             if (dotColor != null) {
                 StatusDot(color = dotColor)
                 Spacer(modifier = Modifier.width(Dimens.RowGap))
@@ -68,6 +76,9 @@ fun StatusValueRow(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium,
                 color = valueColor,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -88,6 +99,9 @@ fun CountValueRow(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         com.projectdetox.app.ui.animation.AnimatedCountText(
             count = count,
@@ -95,6 +109,7 @@ fun CountValueRow(
                 fontFeatureSettings = "tnum",
             ),
             color = countColor,
+            textAlign = TextAlign.End,
         )
     }
 }

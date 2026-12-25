@@ -6,14 +6,18 @@ import com.projectdetox.app.data.DailyLimitStore
 import com.projectdetox.app.data.DataStoreDailyLimitStore
 import com.projectdetox.app.data.local.DetoxDatabase
 import com.projectdetox.app.data.repository.DailyUsageRepositoryImpl
+import com.projectdetox.app.data.repository.OverrideRequestRepositoryImpl
 import com.projectdetox.app.domain.CounterEngine
 import com.projectdetox.app.domain.DailyLimitPolicy
 import com.projectdetox.app.domain.LimitStatus
+import com.projectdetox.app.domain.model.OverrideUrgency
 import com.projectdetox.app.domain.model.VideoCountEvent
 import com.projectdetox.app.service.InstagramReelsDetector
+import com.projectdetox.app.service.LimitBlockHolder
 import com.projectdetox.app.service.MonitoringStateHolder
 import com.projectdetox.app.domain.model.MonitoringState
 import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -24,6 +28,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -39,17 +44,20 @@ class HomeViewModelTest {
 
     private lateinit var database: DetoxDatabase
     private lateinit var repository: DailyUsageRepositoryImpl
+    private lateinit var overrideRepository: OverrideRequestRepositoryImpl
     private lateinit var limitStore: DailyLimitStore
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         MonitoringStateHolder.resetForTests()
+        LimitBlockHolder.resetForTests()
         database = Room.inMemoryDatabaseBuilder(
             RuntimeEnvironment.getApplication(),
             DetoxDatabase::class.java,
         ).allowMainThreadQueries().build()
         repository = DailyUsageRepositoryImpl(database.dailyUsageDao())
+        overrideRepository = OverrideRequestRepositoryImpl(database.overrideRequestDao())
         val file = File(
             RuntimeEnvironment.getApplication().filesDir,
             "vm_limit_${System.nanoTime()}.preferences_pb",
@@ -62,6 +70,7 @@ class HomeViewModelTest {
     fun tearDown() {
         database.close()
         MonitoringStateHolder.resetForTests()
+        LimitBlockHolder.resetForTests()
         Dispatchers.resetMain()
     }
 
@@ -71,6 +80,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
 
         withTimeout(5_000) {
@@ -98,6 +108,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
 
         withTimeout(5_000) {
@@ -145,6 +156,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
 
         val state = withTimeout(5_000) {
@@ -160,6 +172,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
         withTimeout(5_000) {
             viewModel.uiState.first { !it.usageLoading }
@@ -195,6 +208,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
         withTimeout(5_000) {
             viewModel.uiState.first { !it.usageLoading }
@@ -216,6 +230,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
 
         viewModel.pauseMonitoring()
@@ -234,6 +249,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
 
         viewModel.resumeMonitoring()
@@ -249,6 +265,7 @@ class HomeViewModelTest {
             RuntimeEnvironment.getApplication(),
             repository,
             limitStore,
+            overrideRepository,
         )
 
         viewModel.pauseMonitoring()
@@ -257,5 +274,32 @@ class HomeViewModelTest {
         MonitoringStateHolder.setServiceConnected(connected = true)
 
         assertEquals(MonitoringState.PAUSED, viewModel.monitoringState.value)
+    }
+
+    @Test
+    fun submitOverrideMembukaHitunganDanTercatatDiRiwayat() = runBlocking {
+        LimitBlockHolder.updateLimitStatus(LimitStatus.LIMIT_REACHED)
+        val viewModel = HomeViewModel(
+            RuntimeEnvironment.getApplication(),
+            repository,
+            limitStore,
+            overrideRepository,
+        )
+        assertTrue(LimitBlockHolder.shouldBlockCount())
+
+        viewModel.submitOverride(OverrideUrgency.MEDIUM, "  Perlu cek reels kerja  ")
+
+        withTimeout(5_000) {
+            viewModel.overrideHistory.first { it.isNotEmpty() }
+        }
+        val saved = viewModel.overrideHistory.value.first()
+        assertEquals("Perlu cek reels kerja", saved.reason)
+        assertEquals(OverrideUrgency.MEDIUM, saved.urgency)
+        assertEquals(LocalDate.now(), saved.date)
+
+        withTimeout(5_000) {
+            LimitBlockHolder.overrideDate.first { it != null }
+        }
+        assertFalse(LimitBlockHolder.shouldBlockCount())
     }
 }

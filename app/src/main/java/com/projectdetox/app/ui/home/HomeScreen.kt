@@ -41,6 +41,7 @@ fun HomeScreen(
     onResume: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
+    onRequestOverride: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -77,6 +78,8 @@ fun HomeScreen(
                 totalVideosToday = uiState.totalVideosToday,
                 dailyLimit = uiState.dailyLimit,
                 limitStatus = uiState.limitStatus,
+                overrideActiveToday = uiState.overrideActiveToday,
+                onRequestOverride = onRequestOverride,
                 modifier = Modifier.staggeredFadeIn(summaryIndex),
             )
         }
@@ -125,6 +128,8 @@ private fun TodaySummaryCard(
     totalVideosToday: Int,
     dailyLimit: Int,
     limitStatus: LimitStatus,
+    overrideActiveToday: Boolean,
+    onRequestOverride: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AppCard(modifier = modifier) {
@@ -168,26 +173,46 @@ private fun TodaySummaryCard(
                 }
 
                 LimitStatus.LIMIT_REACHED -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
-                    ) {
-                        StatusDot(color = MaterialTheme.colorScheme.error)
+                    if (overrideActiveToday) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+                        ) {
+                            StatusDot(color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                text = stringResource(R.string.limit_status_override_active),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.RowGap),
+                        ) {
+                            StatusDot(color = MaterialTheme.colorScheme.error)
+                            Text(
+                                text = stringResource(R.string.limit_status_reached),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                         Text(
-                            text = stringResource(R.string.limit_status_reached),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error,
+                            text = stringResource(
+                                R.string.block_count_format,
+                                totalVideosToday,
+                                dailyLimit,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Button(
+                            onClick = onRequestOverride,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = stringResource(R.string.override_home_action))
+                        }
                     }
-                    Text(
-                        text = stringResource(
-                            R.string.block_count_format,
-                            totalVideosToday,
-                            dailyLimit,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
 
                 LimitStatus.OK -> {
@@ -391,6 +416,7 @@ private fun HomeScreenPreview() {
             onResume = {},
             onOpenAccessibilitySettings = {},
             onOpenOverlaySettings = {},
+            onRequestOverride = {},
         )
     }
 }

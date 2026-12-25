@@ -37,6 +37,7 @@ import com.projectdetox.app.domain.DailyLimitPolicy
 import com.projectdetox.app.domain.LimitStatus
 import com.projectdetox.app.domain.model.MonitoringState
 import com.projectdetox.app.domain.model.MonitoringStatus
+import com.projectdetox.app.domain.model.OverrideRequest
 import com.projectdetox.app.service.AccessibilityStatus
 import com.projectdetox.app.ui.animation.staggeredFadeIn
 import com.projectdetox.app.ui.components.AppCard
@@ -44,8 +45,14 @@ import com.projectdetox.app.ui.components.StatusDot
 import com.projectdetox.app.ui.components.StatusValueRow
 import com.projectdetox.app.ui.home.AccessibilitySection
 import com.projectdetox.app.ui.home.MonitoredApp
+import com.projectdetox.app.ui.override.labelRes
 import com.projectdetox.app.ui.theme.Dimens
 import com.projectdetox.app.ui.theme.ProjectDetoxTheme
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+private const val HISTORY_LIMIT = 10
 
 @Composable
 fun SettingsScreen(
@@ -53,6 +60,7 @@ fun SettingsScreen(
     monitoringStatus: MonitoringStatus,
     monitoredApps: List<MonitoredApp>,
     dailyLimit: Int,
+    overrideHistory: List<OverrideRequest>,
     onSaveDailyLimit: (Int) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -102,15 +110,21 @@ fun SettingsScreen(
             )
         }
         item {
+            OverrideHistoryCard(
+                history = overrideHistory,
+                modifier = Modifier.staggeredFadeIn(2),
+            )
+        }
+        item {
             BatteryOptimizationCard(
                 alreadyExempt = batteryExempt,
-                modifier = Modifier.staggeredFadeIn(2),
+                modifier = Modifier.staggeredFadeIn(3),
             )
         }
         item {
             OverlayPermissionCard(
                 alreadyGranted = overlayGranted,
-                modifier = Modifier.staggeredFadeIn(3),
+                modifier = Modifier.staggeredFadeIn(4),
             )
         }
         item {
@@ -121,18 +135,18 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
-                    .staggeredFadeIn(4),
+                    .staggeredFadeIn(5),
             )
         }
         itemsIndexed(monitoredApps) { index, app ->
             MonitoredAppRow(
                 app = app,
-                modifier = Modifier.staggeredFadeIn(5 + index),
+                modifier = Modifier.staggeredFadeIn(6 + index),
             )
         }
         item {
             AppCard(
-                modifier = Modifier.staggeredFadeIn(5 + monitoredApps.size),
+                modifier = Modifier.staggeredFadeIn(6 + monitoredApps.size),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
             ) {
                 Text(
@@ -215,6 +229,62 @@ private fun DailyLimitCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverrideHistoryCard(
+    history: List<OverrideRequest>,
+    modifier: Modifier = Modifier,
+) {
+    AppCard(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.override_history_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (history.isEmpty()) {
+            Text(
+                text = stringResource(R.string.override_history_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val dateFormatter = remember {
+                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                    .withLocale(Locale("id", "ID"))
+            }
+            history.take(HISTORY_LIMIT).forEach { request ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Dimens.RowGap),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = request.date.format(dateFormatter),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(request.urgency.labelRes()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        text = request.reason,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
     }
@@ -355,6 +425,7 @@ private fun SettingsScreenPreview() {
                 MonitoredApp("TikTok (video pendek)", isActive = true),
             ),
             dailyLimit = DailyLimitPolicy.DEFAULT_DAILY_LIMIT,
+            overrideHistory = emptyList(),
             onSaveDailyLimit = {},
             onPause = {},
             onResume = {},

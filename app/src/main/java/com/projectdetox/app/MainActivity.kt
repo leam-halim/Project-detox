@@ -1,6 +1,7 @@
 package com.projectdetox.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -12,18 +13,31 @@ import com.projectdetox.app.domain.model.MonitoringStatus
 import com.projectdetox.app.service.MonitoringStateHolder
 import com.projectdetox.app.service.MonitoringStatusHolder
 import com.projectdetox.app.ui.AppRoot
+import com.projectdetox.app.ui.OverrideFormContract
 import com.projectdetox.app.ui.theme.ProjectDetoxTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MonitoringStateHolder.initialize(applicationContext)
+        consumeOverrideFormIntent(intent)
         requestNotificationPermissionIfNeeded()
         enableEdgeToEdge()
         setContent {
             ProjectDetoxTheme {
                 AppRoot()
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        consumeOverrideFormIntent(intent)
+    }
+
+    private fun consumeOverrideFormIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(OverrideFormContract.EXTRA_OPEN_OVERRIDE_FORM, false) == true) {
+            OverrideFormContract.request()
         }
     }
 

@@ -4,16 +4,16 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
 
 /**
- * Scaffolding migration Room. Saat skema naik ke v2:
- * 1. Buat Migration object untuk v1→v2
- * 2. Tambahkan helper.runMigrationsAndValidate(..., 2, true, MIGRATION_1_2)
- * Schema v1 tersimpan di app/schemas/ (exportSchema=true).
+ * Migrasi Room v1 → v2 (tabel override_request).
+ * Schema v1 & v2 tersimpan di app/schemas/ (exportSchema=true).
  */
 @RunWith(AndroidJUnit4::class)
 class DetoxDatabaseMigrationTest {
@@ -30,16 +30,46 @@ class DetoxDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
-    fun migrate1ToLatest() {
-        // Validasi schema v1 ter-export dan konsisten dengan entity saat ini.
-        // Tidak ada migrasi aktual — DB masih v1.
+    fun migrate1To2KeepsUsageAndCreatesOverrideRequest() {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(
                 "INSERT INTO daily_usage (date, package_name, video_count) " +
-                    "VALUES ('2026-01-01', 'com.instagram.android', 5)"
+                    "VALUES ('2026-01-01', 'com.instagram.android', 5)",
             )
             close()
         }
-        helper.runMigrationsAndValidate(TEST_DB, 1, true)
+
+        helper.runMigrationsAndValidate(TEST_DB, 2, true, DetoxDatabase.MIGRATION_1_2)
+
+        helper.openDatabase(TEST_DB).use { db ->
+            db.query("SELECT video_count FROM daily_usage WHERE date = '2026-01-01'").use {
+                cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(5, cursor.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM override_request").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate1To2AllowsOverrideInsert() {
+        helper.createDatabase(TEST_DB, 1).close()
+
+        helper.runMigrationsAndValidate(TEST_DB, 2, true, DetoxDatabase.MIGRATION_1_2)
+
+        helper.openDatabase(TEST_DB).use { db ->
+            db.execSQL(
+                "INSERT INTO override_request (date, urgency, reason, created_at) " +
+                    "VALUES ('2026-01-01', 'HIGH', 'kerja', 1767225600000)",
+            )
+            db.query("SELECT reason FROM override_request").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("kerja", cursor.getString(0))
+            }
+        }
     }
 }

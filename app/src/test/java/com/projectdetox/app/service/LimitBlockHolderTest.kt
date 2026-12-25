@@ -40,22 +40,35 @@ class LimitBlockHolderTest {
     }
 
     @Test
-    fun dismissForStoresDate() {
-        val day = LocalDate.of(2026, 12, 1)
-        LimitBlockHolder.dismissFor(day)
-        assertEquals(day, LimitBlockHolder.dismissedDate.value)
-        // Dismiss hides overlay only — count stays blocked while LIMIT_REACHED
+    fun grantOverrideTodayUnblocksCount() {
+        LimitBlockHolder.updateLimitStatus(LimitStatus.LIMIT_REACHED)
+        LimitBlockHolder.grantOverride(LocalDate.now())
+        assertEquals(LocalDate.now(), LimitBlockHolder.overrideDate.value)
+        assertFalse(LimitBlockHolder.shouldBlockCount())
+    }
+
+    @Test
+    fun grantOverrideYesterdayStillBlocksToday() {
+        LimitBlockHolder.updateLimitStatus(LimitStatus.LIMIT_REACHED)
+        LimitBlockHolder.grantOverride(LocalDate.now().minusDays(1))
+        assertTrue(LimitBlockHolder.shouldBlockCount())
+    }
+
+    @Test
+    fun raisingLimitClearsBlockWithoutOverride() {
         LimitBlockHolder.updateLimitStatus(LimitStatus.LIMIT_REACHED)
         assertTrue(LimitBlockHolder.shouldBlockCount())
+        LimitBlockHolder.updateLimitStatus(LimitStatus.OK)
+        assertFalse(LimitBlockHolder.shouldBlockCount())
     }
 
     @Test
     fun resetClearsState() {
         LimitBlockHolder.updateLimitStatus(LimitStatus.LIMIT_REACHED)
-        LimitBlockHolder.dismissFor(LocalDate.of(2026, 12, 1))
+        LimitBlockHolder.grantOverride(LocalDate.now())
         LimitBlockHolder.resetForTests()
         assertEquals(LimitStatus.OK, LimitBlockHolder.limitStatus.value)
-        assertEquals(null, LimitBlockHolder.dismissedDate.value)
+        assertEquals(null, LimitBlockHolder.overrideDate.value)
         assertFalse(LimitBlockHolder.shouldBlockCount())
     }
 }

@@ -30,6 +30,7 @@ data class HomeUiState(
     val monthSummary: PeriodSummary = PeriodSummary(total = 0, average = 0.0),
     val dailyLimit: Int = DailyLimitPolicy.DEFAULT_DAILY_LIMIT,
     val limitStatus: LimitStatus = LimitStatus.OK,
+    val overrideActiveToday: Boolean = false,
     val underLimitStreak: Int = 0,
     val totalAllTime: Int = 0,
     val achievements: List<Achievement> = emptyList(),

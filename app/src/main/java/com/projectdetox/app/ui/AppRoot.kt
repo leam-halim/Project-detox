@@ -39,6 +39,7 @@ import com.projectdetox.app.service.AccessibilityStatus
 import com.projectdetox.app.ui.animation.AppEasing
 import com.projectdetox.app.ui.home.HomeScreen
 import com.projectdetox.app.ui.home.HomeViewModel
+import com.projectdetox.app.ui.override.OverrideReasonDialog
 import com.projectdetox.app.ui.settings.SettingsScreen
 import com.projectdetox.app.ui.statistics.StatisticsScreen
 
@@ -60,6 +61,8 @@ fun AppRoot(
     val monitoringStatus by viewModel.monitoringStatus.collectAsStateWithLifecycle()
     val monitoringState by viewModel.monitoringState.collectAsStateWithLifecycle()
     val videoDetectionState by viewModel.videoDetectionState.collectAsStateWithLifecycle()
+    val overrideHistory by viewModel.overrideHistory.collectAsStateWithLifecycle()
+    val pendingOverrideForm by OverrideFormContract.pending.collectAsStateWithLifecycle()
 
     fun refreshServiceEnabled() {
         val enabled = AccessibilityStatus.isServiceEnabled(context)
@@ -83,6 +86,16 @@ fun AppRoot(
             refreshServiceEnabled()
         }
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (pendingOverrideForm) {
+        OverrideReasonDialog(
+            onSubmit = { urgency, reason ->
+                viewModel.submitOverride(urgency, reason)
+                OverrideFormContract.consume()
+            },
+            onDismiss = { OverrideFormContract.consume() },
+        )
     }
 
     if (showServiceOffPrompt) {
@@ -188,6 +201,7 @@ fun AppRoot(
                             ),
                         )
                     },
+                    onRequestOverride = { OverrideFormContract.request() },
                     modifier = Modifier,
                 )
 
@@ -203,6 +217,7 @@ fun AppRoot(
                     monitoringStatus = monitoringStatus,
                     monitoredApps = uiState.monitoredApps,
                     dailyLimit = uiState.dailyLimit,
+                    overrideHistory = overrideHistory,
                     onSaveDailyLimit = viewModel::setDailyLimit,
                     onPause = viewModel::pauseMonitoring,
                     onResume = viewModel::resumeMonitoring,

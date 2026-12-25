@@ -15,13 +15,13 @@ import kotlinx.coroutines.flow.asStateFlow
 object LimitBlockHolder {
 
     private const val PREFS_NAME = "detox_limit_block"
-    private const val KEY_DISMISSED_DATE = "dismissed_date"
+    private const val KEY_OVERRIDE_DATE = "override_date"
 
     private val _limitStatus = MutableStateFlow(LimitStatus.OK)
     val limitStatus: StateFlow<LimitStatus> = _limitStatus.asStateFlow()
 
-    private val _dismissedDate = MutableStateFlow<LocalDate?>(null)
-    val dismissedDate: StateFlow<LocalDate?> = _dismissedDate.asStateFlow()
+    private val _overrideDate = MutableStateFlow<LocalDate?>(null)
+    val overrideDate: StateFlow<LocalDate?> = _overrideDate.asStateFlow()
 
     @Volatile
     private var preferences: android.content.SharedPreferences? = null
@@ -35,8 +35,8 @@ object LimitBlockHolder {
             if (initialized) return
             preferences = context.applicationContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val raw = preferences?.getString(KEY_DISMISSED_DATE, null)
-            _dismissedDate.value = raw?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val raw = preferences?.getString(KEY_OVERRIDE_DATE, null)
+            _overrideDate.value = raw?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             initialized = true
         }
     }
@@ -45,18 +45,22 @@ object LimitBlockHolder {
         _limitStatus.value = status
     }
 
-    /** Challenge success: hide block overlay for the rest of [date]. Count stays blocked. */
-    fun dismissFor(date: LocalDate) {
-        _dismissedDate.value = date
-        preferences?.edit()?.putString(KEY_DISMISSED_DATE, date.toString())?.apply()
+    /** Reason form submitted: unblock counting for [date] only (midnight reset). */
+    fun grantOverride(date: LocalDate) {
+        _overrideDate.value = date
+        preferences?.edit()?.putString(KEY_OVERRIDE_DATE, date.toString())?.apply()
     }
 
     /** True when accessibility must reject new video counts. */
-    fun shouldBlockCount(): Boolean = BlockPolicy.shouldBlockCount(_limitStatus.value)
+    fun shouldBlockCount(): Boolean = BlockPolicy.shouldBlockCount(
+        limitStatus = _limitStatus.value,
+        overrideDate = _overrideDate.value,
+        today = LocalDate.now(),
+    )
 
     internal fun resetForTests() {
         _limitStatus.value = LimitStatus.OK
-        _dismissedDate.value = null
+        _overrideDate.value = null
         preferences = null
         initialized = false
     }

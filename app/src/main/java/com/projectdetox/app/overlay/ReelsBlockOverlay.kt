@@ -1,5 +1,6 @@
 package com.projectdetox.app.overlay
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -7,14 +8,12 @@ import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
+import com.projectdetox.app.MainActivity
 import com.projectdetox.app.R
 import com.projectdetox.app.domain.BlockPolicy
 import com.projectdetox.app.domain.DailyLimitPolicy
@@ -27,6 +26,7 @@ import com.projectdetox.app.service.AppLog
 import com.projectdetox.app.service.LimitBlockHolder
 import com.projectdetox.app.service.MonitoringStateHolder
 import com.projectdetox.app.service.MonitoringStatusHolder
+import com.projectdetox.app.ui.OverrideFormContract
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,10 +37,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
 /**
- * Full-screen block shown only over Instagram Reels when the daily limit is
- * reached. Exit requires a math challenge; success dismisses the overlay for
- * the rest of the day (counts remain blocked until the limit is raised or the
- * date rolls over).
+ * Full-screen confirmation shown only over a short-video surface when the
+ * daily limit is reached. There is no quick exit: the only way to keep
+ * counting today is to open Detox and submit the override reason form.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReelsBlockOverlay(
@@ -57,7 +56,7 @@ class ReelsBlockOverlay(
         val status: MonitoringStatus,
         val totalToday: Int,
         val dailyLimit: Int,
-        val dismissedDate: LocalDate?,
+        val overrideDate: LocalDate?,
         val lastTargetActivityAt: Long,
     )
 
@@ -68,13 +67,8 @@ class ReelsBlockOverlay(
     private var rootView: LinearLayout? = null
     private var windowParams: WindowManager.LayoutParams? = null
     private var countText: TextView? = null
-    private var promptText: TextView? = null
-    private var answerInput: EditText? = null
-    private var errorText: TextView? = null
+    private var bodyText: TextView? = null
     private var collectJob: Job? = null
-
-    private var currentChallenge: BlockPolicy.Challenge? = null
-    private var isChallengeVisible = false
 
     fun start() {
         collectJob?.cancel()
@@ -86,15 +80,15 @@ class ReelsBlockOverlay(
                         MonitoringStateHolder.state,
                         repository.observeTotalForDate(today),
                         dailyLimitFlow,
-                        LimitBlockHolder.dismissedDate,
-                    ) { status, monitoring, total, limit, dismissed ->
+                        LimitBlockHolder.overrideDate,
+                    ) { status, monitoring, total, limit, override ->
                         BlockData(
                             limitStatus = DailyLimitPolicy.evaluate(total, limit),
                             monitoring = monitoring,
                             status = status,
                             totalToday = total,
                             dailyLimit = limit,
-                            dismissedDate = dismissed,
+                            overrideDate = override,
                             lastTargetActivityAt = 0L,
                         )
                     }.combine(MonitoringStatusHolder.lastTargetActivityAt) { data, lastTarget ->
@@ -117,7 +111,7 @@ class ReelsBlockOverlay(
                 limitStatus = data.limitStatus,
                 monitoringActive = data.monitoring == MonitoringState.ACTIVE,
                 reelsDetected = data.status == MonitoringStatus.REELS_DETECTED,
-                dismissedDate = data.dismissedDate,
+                overrideDate = data.overrideDate,
                 today = today,
                 lastTargetActivityAtMs = data.lastTargetActivityAt,
                 nowMs = SystemClock.elapsedRealtime(),
@@ -127,7 +121,7 @@ class ReelsBlockOverlay(
                 AppLog.i(
                     TAG,
                     "block hidden status=${data.limitStatus} page=${data.status} " +
-                        "dismissed=${data.dismissedDate}",
+                        "override=${data.overrideDate}",
                 )
                 detachWindow()
             }
@@ -135,7 +129,7 @@ class ReelsBlockOverlay(
         }
 
         if (rootView == null) {
-            attachWindow(today)
+            attachWindow()
             AppLog.i(TAG, "block shown total=${data.totalToday} limit=${data.dailyLimit}")
         }
         countText?.text = context.getString(
@@ -143,17 +137,15 @@ class ReelsBlockOverlay(
             data.totalToday,
             data.dailyLimit,
         )
-        if (!isChallengeVisible) {
-            currentChallenge = BlockPolicy.challengeFor(today)
-            promptText?.text = context.getString(
-                R.string.block_challenge_prompt,
-                currentChallenge?.prompt.orEmpty(),
-            )
-        }
+        bodyText?.text = context.getString(
+            R.string.block_body,
+            data.totalToday,
+            data.dailyLimit,
+        )
     }
 
-    private fun attachWindow(today: LocalDate) {
-        val view = buildContent(today)
+    private fun attachWindow() {
+        val view = buildContent()
         val params = WindowManager.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -172,12 +164,6 @@ class ReelsBlockOverlay(
             windowManager.addView(view, params)
             rootView = view
             windowParams = params
-            isChallengeVisible = false
-            currentChallenge = BlockPolicy.challengeFor(today)
-            promptText?.text = context.getString(
-                R.string.block_challenge_prompt,
-                currentChallenge?.prompt.orEmpty(),
-            )
         } catch (error: RuntimeException) {
             AppLog.i(TAG, "addView failed: ${error.message}")
             rootView = null
@@ -193,13 +179,9 @@ class ReelsBlockOverlay(
         }
         rootView = null
         windowParams = null
-        isChallengeVisible = false
-        answerInput?.setText("")
-        errorText?.visibility = View.GONE
     }
 
-    private fun buildContent(today: LocalDate): LinearLayout {
-        val density = this.density
+    private fun buildContent(): LinearLayout {
         fun dp(value: Float): Int = (value * density).toInt()
 
         val root = LinearLayout(context).apply {
@@ -238,127 +220,60 @@ class ReelsBlockOverlay(
             ),
         )
 
-        val body = TextView(context).apply {
-            text = context.getString(R.string.block_body)
+        bodyText = TextView(context).apply {
             setTextColor(0xFFDDDDDD.toInt())
             textSize = 14f
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(24f))
         }
         root.addView(
-            body,
+            bodyText,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
         )
 
-        val exitButton = Button(context).apply {
-            text = context.getString(R.string.block_exit_action)
+        val openAppButton = Button(context).apply {
+            text = context.getString(R.string.block_open_app_action)
             isAllCaps = false
-            setOnClickListener { showChallenge(today) }
+            setOnClickListener { openOverrideForm() }
         }
         root.addView(
-            exitButton,
+            openAppButton,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { bottomMargin = dp(12f) },
         )
 
-        // Hidden challenge panel
-        val challengePanel = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
-            setBackgroundColor(0x33FFFFFF)
-        }
-
-        promptText = TextView(context).apply {
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
+        val note = TextView(context).apply {
+            text = context.getString(R.string.block_note)
+            setTextColor(0x88FFFFFF.toInt())
+            textSize = 12f
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(12f))
         }
-        challengePanel.addView(promptText)
-
-        answerInput = EditText(context).apply {
-            hint = context.getString(R.string.block_challenge_hint)
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setTextColor(Color.WHITE)
-            setHintTextColor(0x88FFFFFF.toInt())
-            gravity = Gravity.CENTER
-            textSize = 18f
-        }
-        challengePanel.addView(
-            answerInput,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = dp(12f) },
-        )
-
-        errorText = TextView(context).apply {
-            setTextColor(0xFFFF6B6B.toInt())
-            textSize = 13f
-            gravity = Gravity.CENTER
-            visibility = View.GONE
-            setPadding(0, 0, 0, dp(8f))
-        }
-        challengePanel.addView(errorText)
-
-        val submit = Button(context).apply {
-            text = context.getString(R.string.block_challenge_submit)
-            isAllCaps = false
-            setOnClickListener { submitChallenge(today) }
-        }
-        challengePanel.addView(
-            submit,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-
         root.addView(
-            challengePanel,
+            note,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
         )
 
-        // Store panel visibility via tag for showChallenge
-        root.tag = challengePanel
         return root
     }
 
-    private fun showChallenge(today: LocalDate) {
-        val panel = rootView?.tag as? LinearLayout ?: return
-        currentChallenge = BlockPolicy.challengeFor(today)
-        promptText?.text = context.getString(
-            R.string.block_challenge_prompt,
-            currentChallenge?.prompt.orEmpty(),
-        )
-        errorText?.visibility = View.GONE
-        answerInput?.setText("")
-        panel.visibility = View.VISIBLE
-        isChallengeVisible = true
-        answerInput?.requestFocus()
-    }
-
-    private fun submitChallenge(today: LocalDate) {
-        val challenge = currentChallenge ?: BlockPolicy.challengeFor(today)
-        val input = answerInput?.text?.toString()
-        if (BlockPolicy.isChallengeCorrect(input, challenge.answer)) {
-            LimitBlockHolder.dismissFor(today)
-            AppLog.i(TAG, "block dismissed for today after challenge")
-            detachWindow()
-        } else {
-            errorText?.text = context.getString(R.string.block_challenge_wrong)
-            errorText?.visibility = View.VISIBLE
-            answerInput?.setText("")
+    private fun openOverrideForm() {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(OverrideFormContract.EXTRA_OPEN_OVERRIDE_FORM, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+            AppLog.i(TAG, "override form requested")
+        } catch (error: RuntimeException) {
+            AppLog.i(TAG, "open override form failed: ${error.message}")
         }
     }
 
