@@ -11,6 +11,8 @@ import com.projectdetox.app.domain.DailyLimitPolicy
 import com.projectdetox.app.domain.LimitStatus
 import com.projectdetox.app.domain.model.VideoCountEvent
 import com.projectdetox.app.service.InstagramReelsDetector
+import com.projectdetox.app.service.MonitoringStateHolder
+import com.projectdetox.app.domain.model.MonitoringState
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,7 @@ class HomeViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        MonitoringStateHolder.resetForTests()
         database = Room.inMemoryDatabaseBuilder(
             RuntimeEnvironment.getApplication(),
             DetoxDatabase::class.java,
@@ -58,6 +61,7 @@ class HomeViewModelTest {
     @After
     fun tearDown() {
         database.close()
+        MonitoringStateHolder.resetForTests()
         Dispatchers.resetMain()
     }
 
@@ -201,5 +205,57 @@ class HomeViewModelTest {
             viewModel.uiState.first { it.dailyLimit != DailyLimitPolicy.DEFAULT_DAILY_LIMIT }
         }
         assertEquals(DailyLimitPolicy.MIN_DAILY_LIMIT, sanitized.dailyLimit)
+    }
+
+    @Test
+    fun pauseMonitoringDariUiMengubahStateHolderKePaused() = runBlocking {
+        MonitoringStateHolder.setServiceConnected(connected = true)
+        assertEquals(MonitoringState.ACTIVE, MonitoringStateHolder.state.value)
+
+        val viewModel = HomeViewModel(
+            RuntimeEnvironment.getApplication(),
+            repository,
+            limitStore,
+        )
+
+        viewModel.pauseMonitoring()
+
+        assertEquals(MonitoringState.PAUSED, viewModel.monitoringState.value)
+        assertEquals(MonitoringState.PAUSED, MonitoringStateHolder.state.value)
+    }
+
+    @Test
+    fun resumeMonitoringDariUiMengubahStateHolderKeActive() = runBlocking {
+        MonitoringStateHolder.setServiceConnected(connected = true)
+        MonitoringStateHolder.pause()
+        assertEquals(MonitoringState.PAUSED, MonitoringStateHolder.state.value)
+
+        val viewModel = HomeViewModel(
+            RuntimeEnvironment.getApplication(),
+            repository,
+            limitStore,
+        )
+
+        viewModel.resumeMonitoring()
+
+        assertEquals(MonitoringState.ACTIVE, viewModel.monitoringState.value)
+        assertEquals(MonitoringState.ACTIVE, MonitoringStateHolder.state.value)
+    }
+
+    @Test
+    fun pauseLaluServiceReconnectTetapPaused() = runBlocking {
+        MonitoringStateHolder.setServiceConnected(connected = true)
+        val viewModel = HomeViewModel(
+            RuntimeEnvironment.getApplication(),
+            repository,
+            limitStore,
+        )
+
+        viewModel.pauseMonitoring()
+        // Simulasi OEM rebind service
+        MonitoringStateHolder.setServiceConnected(connected = false)
+        MonitoringStateHolder.setServiceConnected(connected = true)
+
+        assertEquals(MonitoringState.PAUSED, viewModel.monitoringState.value)
     }
 }

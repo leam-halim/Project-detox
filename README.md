@@ -86,7 +86,7 @@ Accessibility Event
 ./gradlew :app:assembleDebug
 ```
 
-Unit test: **226 tests, 0 failures** (detectors, engine, counter, DB, limit, block, policy, survival).
+Unit test: **229 tests, 0 failures** (detectors, engine, counter, DB, limit, block, policy, survival, ViewModel pause/resume).
 
 ## Lisensi
 

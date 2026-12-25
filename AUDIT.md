@@ -5,7 +5,7 @@
 **Cakupan:** seluruh source `app/src` (main + test), Manifest, accessibility config, Gradle  
 **Fokus:** fungsi & fitur (bukan UI/UX)  
 **Target app saat ini:** Instagram Reels, YouTube Shorts, Facebook Reels, TikTok  
-**Unit test terakhir:** 226 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
+**Unit test terakhir:** 229 tests, 0 failures (`./gradlew :app:testDebugUnitTest`)  
 **Status:** Batch 0–5 + multi-app sudah diimplementasikan — lihat §9.
 
 > **Catatan:** sebagian besar isi §3 dan §4 di bawah sudah diperbaiki setelah laporan awal.  
@@ -385,7 +385,7 @@ Batch 0 (data jujur: date, pause, crash)
 
 ---
 
-## 9. Status terkini (2026-12-24)
+## 9. Status terkini (2026-12-25)
 
 | Batch / Item | Status | Bukti |
 |--------------|--------|-------|
@@ -399,11 +399,26 @@ Batch 0 (data jujur: date, pause, crash)
 | Overlay permission request | ✅ | Settings card + Home `OverlayOffCard` |
 | UI redesign | ✅ | warm graphite + teal (`ded2ca1`) |
 | Multi-app (YT/FB/TikTok) | ✅ | `MultiAppSurfaceDetector`, per-app detectors, `packageNames` 5 package (IG/YT/FB/musically/trill), engine per-package + scrollY fallback, device smoke IG+YT+FB+TikTok (Redmi 9 + Tecno CM5) |
-| Uji fisik app bank | ⚠️ belum | exclude list sudah ada |
-| Room migration / exportSchema | ⚠️ v1 saja | wajar |
+| Merge `dev/next-update` → `main` | ✅ | fast-forward `5139f42..3eca58f`, ter-push ke origin |
+| Room migration foundation | ✅ | `exportSchema=true`, KSP `room.schemaLocation` → `app/schemas/.../1.json`, assets utk androidTest, `DetoxDatabaseMigrationTest` scaffolding (`room-testing`) |
+| Unit test pause/resume via ViewModel | ✅ | `HomeViewModelTest` +3 test (pause, resume, reconnect-persist) — total **229 tests, 0 failures** |
+| Uji fisik app bank | ⚠️ belum | exclude list sudah ada; checklist uji disiapkan |
+| Keputusan produk §7 | ✅ | lihat §10 |
 
-**Unit test:** 226 tests, 0 failures.
+**Unit test:** 229 tests, 0 failures.
 
 ---
 
-*Laporan audit awal (§0–§8) dipertahankan sebagai rekam jejak; status terkini di §9.*
+## 10. Keputusan produk (2026-12-25)
+
+Dijawab pemilik produk menutup §7 audit:
+
+1. **`first_video_on_reels_entry`** — **Pertahankan +1 saat membuka Reels** (tanpa swipe). Kebijakan produk disengaja; test di `VideoDetectionEngineTest` dipertahankan.
+2. **Daftar 4 aplikasi di UI** — Tidak relevan lagi: multi-app sudah aktif (IG/YT/FB/TikTok semuanya dipantau).
+3. **Daily Limit** — Sudah terimplementasi: notifikasi 80%/100% + status di Home (Batch 2).
+4. **Blocking** — Sudah terimplementasi: overlay penuh + challenge (Batch 3).
+5. **Bank** — **Cukup package filter + exclude list** yang sudah ada; tanpa pause otomatis foreground. Uji fisik manual untuk verifikasi.
+
+---
+
+*Laporan audit awal (§0–§8) dipertahankan sebagai rekam jejak; status terkini di §9–§10.*

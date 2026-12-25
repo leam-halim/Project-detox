@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [DailyUsageEntity::class],
     version = 1,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class DetoxDatabase : RoomDatabase() {
 
