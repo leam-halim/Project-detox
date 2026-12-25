@@ -11,6 +11,7 @@ class CounterEngine(
     private val isMonitoringActive: () -> Boolean,
     private val zoneId: ZoneId = ZoneId.systemDefault(),
     private val isLimitBlocked: () -> Boolean = { false },
+    private val maxProcessedIds: Int = MAX_PROCESSED_IDS,
 ) {
 
     private val processedEventIds: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
@@ -18,7 +19,19 @@ class CounterEngine(
     suspend fun onVideoCounted(event: VideoCountEvent): Boolean {
         if (!isMonitoringActive()) return false
         if (isLimitBlocked()) return false
-        if (!processedEventIds.add(event.id)) return false
+        synchronized(processedEventIds) {
+            if (processedEventIds.contains(event.id)) return false
+            processedEventIds.add(event.id)
+            while (processedEventIds.size > maxProcessedIds) {
+                val iterator = processedEventIds.iterator()
+                if (iterator.hasNext()) {
+                    iterator.next()
+                    iterator.remove()
+                } else {
+                    break
+                }
+            }
+        }
 
         val date = Instant.ofEpochMilli(event.timestampMs).atZone(zoneId).toLocalDate()
         return try {
@@ -28,5 +41,9 @@ class CounterEngine(
             processedEventIds.remove(event.id)
             throw error
         }
+    }
+
+    companion object {
+        private const val MAX_PROCESSED_IDS = 512
     }
 }

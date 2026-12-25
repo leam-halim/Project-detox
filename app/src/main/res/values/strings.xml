@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">Project Detox</string>
+    <string name="app_name">Detox</string>
     <string name="home_tagline">Hitung video pendek yang kamu konsumsi dan kendalikan kebiasaan scrolling.</string>
     <string name="home_monitored_apps_title">Aplikasi yang dipantau</string>
     <string name="monitored_app_active">Aktif</string>
     <string name="monitored_app_coming_soon">Segera</string>
-    <string name="accessibility_service_description">Project Detox menggunakan Accessibility Service untuk mendeteksi ketika aplikasi target (Instagram, YouTube, Facebook, TikTok) berada di latar depan dan mengidentifikasi halaman video pendek berdasarkan struktur UI. Hanya nama aplikasi dan ID struktur view yang diproses; tidak ada pesan, komentar, caption, atau data pribadi yang dibaca maupun disimpan.</string>
+    <string name="accessibility_service_description">Detox menggunakan Accessibility Service untuk mendeteksi ketika aplikasi target (Instagram, YouTube, Facebook, TikTok) berada di latar depan dan mengidentifikasi halaman video pendek berdasarkan struktur UI. Hanya nama aplikasi dan ID struktur view yang diproses; tidak ada pesan, komentar, caption, atau data pribadi yang dibaca maupun disimpan.</string>
     <string name="accessibility_section_title">Monitoring Accessibility</string>
     <string name="accessibility_description">Monitoring diproses untuk Instagram Reels, YouTube Shorts, Facebook Reels, dan TikTok. Yang dibaca adalah metadata struktur UI seperti ID view untuk membedakan halaman video pendek dari halaman biasa. Konten pribadi tidak dibaca, dicatat, atau disimpan.</string>
     <string name="accessibility_status_label">Status terakhir</string>
@@ -16,11 +16,11 @@
     <string name="monitoring_pause">Jeda Monitoring</string>
     <string name="monitoring_resume">Lanjutkan Monitoring</string>
     <string name="monitoring_resume_consent_title">Lanjutkan monitoring?</string>
-    <string name="monitoring_resume_consent_message">Project Detox akan kembali membaca metadata struktur UI aplikasi target untuk mendeteksi halaman video pendek. Konten pribadi tidak dibaca, dicatat, atau disimpan. Monitoring dapat dijeda kembali kapan saja.</string>
+    <string name="monitoring_resume_consent_message">Detox akan kembali membaca metadata struktur UI aplikasi target untuk mendeteksi halaman video pendek. Konten pribadi tidak dibaca, dicatat, atau disimpan. Monitoring dapat dijeda kembali kapan saja.</string>
     <string name="monitoring_resume_agree">Lanjutkan</string>
     <string name="monitoring_resume_decline">Batal</string>
     <string name="accessibility_consent_title">Aktifkan monitoring?</string>
-    <string name="accessibility_consent_message">Untuk mendeteksi halaman video pendek, Project Detox memerlukan Accessibility Service dari sistem Android. Monitoring hanya diproses untuk aplikasi target (Instagram, YouTube, Facebook, TikTok) dan hanya menggunakan metadata struktur UI. Tekan Setuju untuk membuka pengaturan Accessibility.</string>
+    <string name="accessibility_consent_message">Untuk mendeteksi halaman video pendek, Detox memerlukan Accessibility Service dari sistem Android. Monitoring hanya diproses untuk aplikasi target (Instagram, YouTube, Facebook, TikTok) dan hanya menggunakan metadata struktur UI. Tekan Setuju untuk membuka pengaturan Accessibility.</string>
     <string name="accessibility_consent_agree">Setuju</string>
     <string name="accessibility_consent_decline">Batal</string>
     <string name="status_app_not_active">Aplikasi target tidak aktif</string>
@@ -67,11 +67,11 @@
     <string name="nav_statistics">Statistik</string>
     <string name="nav_settings">Pengaturan</string>
     <string name="service_off_prompt_title">Monitoring belum aktif</string>
-    <string name="service_off_prompt_message">Accessibility Service Project Detox tidak aktif. Tanpa service ini, video pendek tidak akan terhitung. Aktifkan di Pengaturan Accessibility sistem.</string>
+    <string name="service_off_prompt_message">Accessibility Service Detox tidak aktif. Tanpa service ini, video pendek tidak akan terhitung. Aktifkan di Pengaturan Accessibility sistem.</string>
     <string name="service_off_prompt_open">Buka Accessibility</string>
     <string name="service_off_prompt_later">Nanti</string>
     <string name="battery_optimization_title">Optimasi baterai</string>
-    <string name="battery_optimization_message">Agar monitoring tetap berjalan di latar belakang, nonaktifkan pengoptimalan baterai untuk Project Detox.</string>
+    <string name="battery_optimization_message">Agar monitoring tetap berjalan di latar belakang, nonaktifkan pengoptimalan baterai untuk Detox.</string>
     <string name="battery_optimization_action">Atur pengoptimalan baterai</string>
     <string name="battery_optimization_ok">Sudah dikecualikan</string>
     <string name="overlay_permission_title">Izin overlay</string>
@@ -101,7 +101,7 @@
     <string name="block_challenge_wrong">Jawaban salah. Coba lagi.</string>
     <string name="boot_notification_channel">Status monitoring</string>
     <string name="boot_service_off_title">Monitoring belum aktif</string>
-    <string name="boot_service_off_body">Accessibility Service Project Detox tidak aktif setelah perangkat menyala. Buka aplikasi untuk mengaktifkan kembali.</string>
+    <string name="boot_service_off_body">Accessibility Service Detox tidak aktif setelah perangkat menyala. Buka aplikasi untuk mengaktifkan kembali.</string>
     <string name="home_overlay_off_title">Izin overlay belum diberikan</string>
     <string name="home_overlay_off_body">Dynamic Island dan pemblokiran video butuh izin "Tampilkan di atas aplikasi lain". Monitoring tetap berjalan tanpa izin ini.</string>
 </resources>

@@ -1,9 +1,9 @@
 
-# Project Detox - AI Development Guidelines
+# Detox - AI Development Guidelines
 
 ## 1. Informasi Proyek
 
-Project Detox adalah aplikasi Android Native untuk digital wellbeing yang terinspirasi dari BrainPal.
+Detox adalah aplikasi Android Native untuk digital wellbeing yang terinspirasi dari BrainPal.
 
 Tujuan aplikasi:
 - Menghitung jumlah video pendek yang dikonsumsi.

@@ -24,7 +24,6 @@ class CounterEngineTest {
         ): Flow<List<DailyUsage>> = flowOf(emptyList())
         override fun observeTotalForDate(date: LocalDate): Flow<Int> = flowOf(0)
         override fun observeAllTimeTotal(): Flow<Int> = flowOf(0)
-        override fun observeTotalForPackage(date: LocalDate, packageName: String): Flow<Int> = flowOf(0)
         override suspend fun getUsageForDate(date: LocalDate): List<DailyUsage> = emptyList()
 
         override suspend fun incrementVideoCount(date: LocalDate, packageName: String) {
@@ -224,5 +223,24 @@ class CounterEngineTest {
         blocked = false
         assertTrue(engine.onVideoCounted(event(id = "dedupe-gate")))
         assertEquals(1, repository.increments.size)
+    }
+
+    @Test
+    fun dedupeSetDibatasiAgarTidakTumbuhTanpaBatas() = runBlocking {
+        val repository = FakeDailyUsageRepository()
+        val engine = CounterEngine(
+            repository,
+            isMonitoringActive = { true },
+            maxProcessedIds = 3,
+        )
+
+        assertTrue(engine.onVideoCounted(event(id = "cap-1")))
+        assertTrue(engine.onVideoCounted(event(id = "cap-2")))
+        assertTrue(engine.onVideoCounted(event(id = "cap-3")))
+        // Fourth id evicts the oldest (cap-1) from the set.
+        assertTrue(engine.onVideoCounted(event(id = "cap-4")))
+        // cap-1 is no longer in the set, so it can be counted again (not a duplicate).
+        assertTrue(engine.onVideoCounted(event(id = "cap-1")))
+        assertEquals(5, repository.increments.size)
     }
 }

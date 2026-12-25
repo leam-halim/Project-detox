@@ -1,4 +1,4 @@
-# AUDIT.md — Project Detox
+# AUDIT.md — Detox
 
 **Tanggal audit:** 2026-12-01  
 **Terakhir diperbarui:** 2026-12-25 (setelah Batch 0–5 + gamifikasi + UI redesign + survivability + multi-app)  

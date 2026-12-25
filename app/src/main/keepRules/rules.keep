@@ -1,4 +1,4 @@
-# Project Detox — R8 keep rules (AGP 9 optimization DSL)
+# Detox — R8 keep rules (AGP 9 optimization DSL)
 # Combined automatically from src/main/keepRules/*.keep
 
 # Room: entities/DAOs used via generated code; keep entity fields for cursor mapping.

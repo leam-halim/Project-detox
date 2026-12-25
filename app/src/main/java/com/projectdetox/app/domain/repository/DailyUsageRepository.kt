@@ -14,8 +14,6 @@ interface DailyUsageRepository {
 
     fun observeAllTimeTotal(): Flow<Int>
 
-    fun observeTotalForPackage(date: LocalDate, packageName: String): Flow<Int>
-
     suspend fun getUsageForDate(date: LocalDate): List<DailyUsage>
 
     suspend fun incrementVideoCount(date: LocalDate, packageName: String)

@@ -1,4 +1,4 @@
-# Project Detox
+# Detox
 
 Aplikasi Android **digital wellbeing** untuk menghitung dan mengendalikan kebiasaan menonton video pendek (doom scrolling).
 

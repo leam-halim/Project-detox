@@ -26,12 +26,6 @@ interface DailyUsageDao {
     @Query("SELECT IFNULL(SUM(video_count), 0) FROM daily_usage")
     fun observeAllTimeTotal(): Flow<Int>
 
-    @Query(
-        "SELECT IFNULL(SUM(video_count), 0) FROM daily_usage " +
-            "WHERE date = :date AND package_name = :packageName",
-    )
-    fun observeTotalForPackage(date: String, packageName: String): Flow<Int>
-
     @Query("SELECT * FROM daily_usage WHERE date = :date ORDER BY package_name")
     suspend fun getUsageForDate(date: String): List<DailyUsageEntity>
 
